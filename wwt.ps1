@@ -760,7 +760,11 @@ public static class WwtNative {
     function Start-WwtBoostSession {
         param($Game, $Options)
         $s = @{ Process = $Game; Name = $Game.ProcessName; Started = Get-Date; Lowered = @{}; PrevPriority = $null; PrevScheme = $null; Timer = $false; Dir = $null }
-        try { $s.Dir = Split-Path -Parent $Game.Path } catch { }
+        # Helper processes in the game's own folder are left alone (never for games that live in the Windows folder).
+        try {
+            $dir = (Split-Path -Parent $Game.Path).TrimEnd('\') + '\'
+            if (-not $dir.StartsWith($env:SystemRoot, [StringComparison]::OrdinalIgnoreCase)) { $s.Dir = $dir }
+        } catch { }
         Write-WwtLog "Game Boost: $($s.Name) started."
         if ($Options.GamePriority) {
             try {
