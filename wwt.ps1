@@ -775,6 +775,25 @@ public static class WwtNative {
         try { return (-not $Process.HasExited) } catch { return [bool](Get-Process -Id $Process.Id -ErrorAction SilentlyContinue) }
     }
 
+    # Games whose anti-cheat hides the .exe location, so they are recognised by name instead of by folder.
+    $script:WwtKnownGames = @{
+        'VALORANT-Win64-Shipping' = 'VALORANT'; 'FortniteClient-Win64-Shipping' = 'Fortnite'; 'cs2' = 'Counter-Strike 2'
+        'r5apex' = 'Apex Legends'; 'r5apex_dx12' = 'Apex Legends'; 'League of Legends' = 'League of Legends'
+        'RocketLeague' = 'Rocket League'; 'GTA5' = 'GTA V'; 'GTA5_Enhanced' = 'GTA V'; 'RDR2' = 'Red Dead Redemption 2'
+        'Overwatch' = 'Overwatch 2'; 'cod' = 'Call of Duty'; 'RainbowSix' = 'Rainbow Six Siege'; 'RainbowSix_Vulkan' = 'Rainbow Six Siege'
+        'RainbowSix_BE' = 'Rainbow Six Siege'; 'dota2' = 'Dota 2'; 'TslGame' = 'PUBG'; 'destiny2' = 'Destiny 2'
+        'EscapeFromTarkov' = 'Escape from Tarkov'; 'eldenring' = 'Elden Ring'; 'RobloxPlayerBeta' = 'Roblox'
+        'Minecraft.Windows' = 'Minecraft'; 'Warframe.x64' = 'Warframe'; 'osu!' = 'osu!'; 'Discovery' = 'The Finals'
+        'bf2042' = 'Battlefield 2042'; 'bf6' = 'Battlefield 6'; 'deadlock' = 'Deadlock'; 'project8' = 'Deadlock'
+        'Marvel-Win64-Shipping' = 'Marvel Rivals'; 'FragPunk' = 'FragPunk'; 'Spectre' = 'Spectre Divide'
+    }
+
+    function Test-WwtKnownGameName {
+        param([string]$Name)
+        # Unreal Engine games ship as <Name>-Win64-Shipping.exe.
+        return ($script:WwtKnownGames.ContainsKey($Name) -or $Name -match '-Win(64|GDK)-Shipping$')
+    }
+
     function Find-WwtGame {
         param([string[]]$Custom, [string[]]$Folders)
         $custom = @($Custom | ForEach-Object { ($_ -replace '\.exe$', '').Trim() } | Where-Object { $_ })
@@ -782,7 +801,7 @@ public static class WwtNative {
         $mySession = (Get-Process -Id $PID).SessionId
         foreach ($p in Get-Process) {
             if ($p.Id -eq $PID -or $p.SessionId -ne $mySession) { continue }
-            $isGame = $custom -contains $p.ProcessName
+            $isGame = ($custom -contains $p.ProcessName) -or (Test-WwtKnownGameName $p.ProcessName)
             if (-not $isGame -and $p.ProcessName -notmatch $script:WwtBoostSkipNames -and $script:WwtBoostExclude -notcontains $p.ProcessName) {
                 $path = $null
                 try { $path = $p.Path } catch { }
@@ -835,13 +854,14 @@ public static class WwtNative {
 
     function Get-WwtGameTitle {
         param($Game)
+        if ($script:WwtKnownGames.ContainsKey($Game.ProcessName)) { return $script:WwtKnownGames[$Game.ProcessName] }
         try {
             $d = $Game.MainModule.FileVersionInfo
             foreach ($t in @($d.FileDescription, $d.ProductName)) {
                 if ($t -and $t.Trim().Length -le 40 -and $t -notmatch 'Operating System|Shipping|Unreal|Win64|Launcher') { return $t.Trim() }
             }
         } catch { }
-        return $Game.ProcessName
+        return ($Game.ProcessName -replace '-Win(64|GDK)-Shipping$', '')
     }
 
     function Set-WwtGamePriority {

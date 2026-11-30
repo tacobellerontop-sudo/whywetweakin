@@ -193,6 +193,9 @@ Remove-Item -Path $p -Recurse -Force -ErrorAction SilentlyContinue
 
 # -------------------------------------------------------------------- game boost
 Write-Host 'Game Boost' -ForegroundColor Cyan
+Assert (Test-WwtKnownGameName 'VALORANT-Win64-Shipping') 'VALORANT is recognised by name'
+Assert (Test-WwtKnownGameName 'SomeGame-Win64-Shipping') 'Unreal games are recognised by name'
+Assert (-not (Test-WwtKnownGameName 'RiotClientServices')) 'the Riot Client is not a game'
 $schemeBefore = Get-WwtActivePowerScheme
 $game = Start-Process notepad.exe -PassThru
 $burner = Start-Process cmd.exe -ArgumentList '/c for /l %i in (0,0,1) do rem' -WindowStyle Hidden -PassThru
