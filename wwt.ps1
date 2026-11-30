@@ -1063,7 +1063,6 @@ $script:WwtXaml = @'
         WindowStartupLocation="CenterScreen" Background="#0F1115" Foreground="#E8EAEF"
         FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
   <Window.Resources>
-    <SolidColorBrush x:Key="Card" Color="#181C23"/>
     <SolidColorBrush x:Key="Line" Color="#252A33"/>
     <SolidColorBrush x:Key="Muted" Color="#8F97A6"/>
     <SolidColorBrush x:Key="Accent" Color="#5B8CFF"/>
