@@ -1041,6 +1041,7 @@ $script:WwtXaml = @'
       <Setter Property="Padding" Value="6,4"/>
     </Style>
     <Style TargetType="TabItem">
+      <Setter Property="Foreground" Value="#E6E8EE"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="TabItem">
