@@ -17,11 +17,17 @@ public static class WwtAmsi {
     public static int Scan(string text, string name) {
         if (ctx == IntPtr.Zero) { AmsiInitialize("PowerShell_C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe_10.0.19041.1", out ctx); AmsiOpenSession(ctx, out session); }
         int r; int hr = AmsiScanString(ctx, text, name, session, out r);
-        if (hr != 0) return -1;
+        if (hr != 0) return hr;
         return r;
     }
 }
 '@
+if ($env:CI) {
+    # Build machines usually have real-time protection off; turn it on and update signatures so AMSI scans like a normal PC.
+    try { Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop } catch { Write-Host "Could not turn on real-time protection: $($_.Exception.Message)" }
+    try { Update-MpSignature -ErrorAction Stop } catch { Write-Host "Could not update signatures: $($_.Exception.Message)" }
+    Start-Sleep -Seconds 5
+}
 $status = Get-MpComputerStatus -ErrorAction SilentlyContinue
 Write-Host "Defender: AMServiceEnabled=$($status.AMServiceEnabled) RealTime=$($status.RealTimeProtectionEnabled) Engine=$($status.AMEngineVersion) Sigs=$($status.AntivirusSignatureVersion)"
 $probe = [WwtAmsi]::Scan('AMSI Test Sample: 7e72c3ce-861b-4339-8740-0ac1484c1386', 'probe')
