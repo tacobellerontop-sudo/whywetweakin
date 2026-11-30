@@ -1509,7 +1509,7 @@ $script:WwtXaml = @'
 
       <!-- Title bar: drag anywhere in this strip; double-click maximizes -->
       <DockPanel Grid.Row="0">
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" HorizontalAlignment="Right">
           <Button Name="MinBtn" Style="{StaticResource Caption}" Content="&#xE921;" ToolTip="Minimize"/>
           <Button Name="MaxBtn" Style="{StaticResource Caption}" Content="&#xE922;" ToolTip="Maximize"/>
           <Button Name="CloseBtn" Style="{StaticResource CaptionClose}" Content="&#xE8BB;" ToolTip="Close"/>
