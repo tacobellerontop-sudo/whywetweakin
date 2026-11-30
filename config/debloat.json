@@ -1,0 +1,512 @@
+{
+  "version": 1,
+  "packages": [
+    {
+      "name": "Microsoft News",
+      "package": "Microsoft.BingNews",
+      "risk": "safe",
+      "description": "News headlines app.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "storeId": "9WZDNCRFHVFW"
+    },
+    {
+      "name": "Weather",
+      "package": "Microsoft.BingWeather",
+      "risk": "safe",
+      "description": "Weather app (the taskbar widget is separate).",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9WZDNCRFJ3Q2"
+    },
+    {
+      "name": "Bing Search",
+      "package": "Microsoft.BingSearch",
+      "risk": "safe",
+      "description": "Bing search integration app.",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "Get Help",
+      "package": "Microsoft.GetHelp",
+      "risk": "safe",
+      "description": "Microsoft support chat app.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9PKDZBMV1H3T"
+    },
+    {
+      "name": "Tips",
+      "package": "Microsoft.Getstarted",
+      "risk": "safe",
+      "description": "Windows tips app.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ]
+    },
+    {
+      "name": "Solitaire Collection",
+      "package": "Microsoft.MicrosoftSolitaireCollection",
+      "risk": "safe",
+      "description": "Card games with ads.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "storeId": "9WZDNCRFHWD2"
+    },
+    {
+      "name": "Microsoft 365 (Office hub)",
+      "package": "Microsoft.MicrosoftOfficeHub",
+      "risk": "safe",
+      "description": "Launcher that promotes Microsoft 365. Office itself is not affected.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9WZDNCRD29V9"
+    },
+    {
+      "name": "Feedback Hub",
+      "package": "Microsoft.WindowsFeedbackHub",
+      "risk": "safe",
+      "description": "Sends feedback to Microsoft.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "storeId": "9NBLGGH4R32N"
+    },
+    {
+      "name": "Clipchamp",
+      "package": "Clipchamp.Clipchamp",
+      "risk": "safe",
+      "description": "Online video editor.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "storeId": "9P1J8S7CCWWT"
+    },
+    {
+      "name": "Cortana (legacy app)",
+      "package": "Microsoft.549981C3F5F10",
+      "risk": "safe",
+      "description": "Old Cortana app, if still present.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ]
+    },
+    {
+      "name": "Mixed Reality Portal",
+      "package": "Microsoft.MixedReality.Portal",
+      "risk": "safe",
+      "description": "Setup for Windows Mixed Reality headsets.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ]
+    },
+    {
+      "name": "3D Viewer",
+      "package": "Microsoft.Microsoft3DViewer",
+      "risk": "safe",
+      "description": "Views 3D models.",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "Paint 3D",
+      "package": "Microsoft.MSPaint",
+      "risk": "safe",
+      "description": "3D paint app (classic Paint is separate).",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "Print 3D",
+      "package": "Microsoft.Print3D",
+      "risk": "safe",
+      "description": "3D printing app.",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "Skype",
+      "package": "Microsoft.SkypeApp",
+      "risk": "safe",
+      "description": "Skype app (service is retired).",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "People",
+      "package": "Microsoft.People",
+      "risk": "safe",
+      "description": "Old contacts app.",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "Mail and Calendar",
+      "package": "microsoft.windowscommunicationsapps",
+      "risk": "safe",
+      "description": "Old Mail and Calendar apps, replaced by new Outlook.",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "Power Automate",
+      "package": "Microsoft.PowerAutomateDesktop",
+      "risk": "safe",
+      "description": "Desktop automation tool.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9NFTCH6J7FHV"
+    },
+    {
+      "name": "Microsoft To Do",
+      "package": "Microsoft.Todos",
+      "risk": "safe",
+      "description": "To-do list app.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9NBLGGH5R558"
+    },
+    {
+      "name": "Maps",
+      "package": "Microsoft.WindowsMaps",
+      "risk": "safe",
+      "description": "Offline maps app.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "storeId": "9WZDNCRDTBVB"
+    },
+    {
+      "name": "Movies & TV",
+      "package": "Microsoft.ZuneVideo",
+      "risk": "safe",
+      "description": "Video store and player.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9WZDNCRFJ3P2"
+    },
+    {
+      "name": "Microsoft Family",
+      "package": "MicrosoftCorporationII.MicrosoftFamily",
+      "risk": "safe",
+      "description": "Family Safety app.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9PDJDJS743XF"
+    },
+    {
+      "name": "Dev Home",
+      "package": "Microsoft.Windows.DevHome",
+      "risk": "safe",
+      "description": "Developer dashboard.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9N8MHTPHNGVV"
+    },
+    {
+      "name": "Microsoft Journal",
+      "package": "Microsoft.MicrosoftJournal",
+      "risk": "safe",
+      "description": "Pen note-taking app.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9N318R854RJ4"
+    },
+    {
+      "name": "LinkedIn",
+      "package": "7EE7776C.LinkedInforWindows",
+      "risk": "safe",
+      "description": "LinkedIn app.",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "Candy Crush and King games",
+      "package": "king.com.*",
+      "risk": "safe",
+      "description": "Promoted games.",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "Spotify (preinstalled)",
+      "package": "SpotifyAB.SpotifyMusic",
+      "risk": "safe",
+      "description": "Preinstalled Spotify. You can install it again from the Apps tab.",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "Disney+",
+      "package": "Disney.*",
+      "risk": "safe",
+      "description": "Promoted streaming app.",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "Facebook / Instagram",
+      "package": "Facebook.*",
+      "risk": "safe",
+      "description": "Promoted social apps.",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "TikTok",
+      "package": "BytedancePte.Ltd.TikTok",
+      "risk": "safe",
+      "description": "Promoted social app.",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "Amazon Prime Video",
+      "package": "AmazonVideo.PrimeVideo",
+      "risk": "safe",
+      "description": "Promoted streaming app.",
+      "source": [
+        "WinUtil"
+      ]
+    },
+    {
+      "name": "Teams (personal)",
+      "package": "MSTeams",
+      "risk": "moderate",
+      "description": "Consumer Teams chat app. Work Teams is separate.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "storeId": "XP8BT8DW290MPQ"
+    },
+    {
+      "name": "Teams (old personal)",
+      "package": "MicrosoftTeams",
+      "risk": "safe",
+      "description": "Older consumer Teams app.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ]
+    },
+    {
+      "name": "Phone Link",
+      "package": "Microsoft.YourPhone",
+      "risk": "moderate",
+      "description": "Texts and calls from your phone on the PC.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "storeId": "9NMPJ99VJBWV"
+    },
+    {
+      "name": "Quick Assist",
+      "package": "MicrosoftCorporationII.QuickAssist",
+      "risk": "moderate",
+      "description": "Remote help from another person.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9P7BP5VNWKX5"
+    },
+    {
+      "name": "Copilot",
+      "package": "Microsoft.Copilot",
+      "risk": "moderate",
+      "description": "Copilot AI app.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "storeId": "9NHT9RB2F4HD"
+    },
+    {
+      "name": "Outlook (new)",
+      "package": "Microsoft.OutlookForWindows",
+      "risk": "moderate",
+      "description": "New Outlook mail app.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9NRX63209R7B"
+    },
+    {
+      "name": "Sticky Notes",
+      "package": "Microsoft.MicrosoftStickyNotes",
+      "risk": "moderate",
+      "description": "Desktop sticky notes.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9NBLGGH4QGHW"
+    },
+    {
+      "name": "OneNote (Store)",
+      "package": "Microsoft.Office.OneNote",
+      "risk": "moderate",
+      "description": "OneNote for Windows 10.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9WZDNCRFHVJL"
+    },
+    {
+      "name": "Alarms & Clock",
+      "package": "Microsoft.WindowsAlarms",
+      "risk": "moderate",
+      "description": "Alarms, timers and Focus sessions.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9WZDNCRFJ3PR"
+    },
+    {
+      "name": "Sound Recorder",
+      "package": "Microsoft.WindowsSoundRecorder",
+      "risk": "moderate",
+      "description": "Voice recorder.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9WZDNCRFHWKN"
+    },
+    {
+      "name": "Media Player",
+      "package": "Microsoft.ZuneMusic",
+      "risk": "moderate",
+      "description": "The default music and video player.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9WZDNCRFJ3PT"
+    },
+    {
+      "name": "Camera",
+      "package": "Microsoft.WindowsCamera",
+      "risk": "moderate",
+      "description": "Webcam app.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9WZDNCRFJBBG"
+    },
+    {
+      "name": "Xbox app",
+      "package": "Microsoft.GamingApp",
+      "risk": "moderate",
+      "description": "Xbox and Game Pass app.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "storeId": "9MV0B5HZVK9Z"
+    },
+    {
+      "name": "Xbox (old app)",
+      "package": "Microsoft.XboxApp",
+      "risk": "moderate",
+      "description": "Old Xbox Console Companion.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ]
+    },
+    {
+      "name": "Game Bar",
+      "package": "Microsoft.XboxGamingOverlay",
+      "risk": "moderate",
+      "description": "Win+G overlay for captures and widgets.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "storeId": "9NZKPSTSNW4P"
+    },
+    {
+      "name": "Xbox Game Overlay",
+      "package": "Microsoft.XboxGameOverlay",
+      "risk": "moderate",
+      "description": "Older game overlay component.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ]
+    },
+    {
+      "name": "Xbox speech-to-text",
+      "package": "Microsoft.XboxSpeechToTextOverlay",
+      "risk": "moderate",
+      "description": "Xbox party chat transcription.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ]
+    },
+    {
+      "name": "Xbox Identity Provider",
+      "package": "Microsoft.XboxIdentityProvider",
+      "risk": "advanced",
+      "description": "Signs in Xbox and Game Pass PC games. Many Microsoft Store games won't start without it.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "storeId": "9WZDNCRD1HKW"
+    },
+    {
+      "name": "Xbox TCUI",
+      "package": "Microsoft.Xbox.TCUI",
+      "risk": "advanced",
+      "description": "Xbox profile and friends popups used inside games.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ]
+    },
+    {
+      "name": "Photos",
+      "package": "Microsoft.Windows.Photos",
+      "risk": "advanced",
+      "description": "The default image viewer. Install another viewer first.",
+      "source": [
+        "WinUtil"
+      ],
+      "storeId": "9WZDNCRFJBH4"
+    }
+  ]
+}

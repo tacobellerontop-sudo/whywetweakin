@@ -1,0 +1,4247 @@
+{
+  "version": 1,
+  "risks": {
+    "safe": "Comfort and privacy settings. Nothing stops working, and undo puts it back exactly.",
+    "moderate": "Turns off a feature some people use (search indexing, printing, Xbox, sleep options). Read the description first.",
+    "advanced": "Can break hardware, updates, networking or security. Create a restore point and only use if you know why you need it."
+  },
+  "categories": [
+    "Privacy & Telemetry",
+    "Ads & Suggestions",
+    "Background Apps & Services",
+    "Performance",
+    "Gaming",
+    "Power",
+    "Network",
+    "Windows Update",
+    "Interface & Explorer",
+    "Browsers",
+    "Security Trade-offs",
+    "App Removal",
+    "Cleanup"
+  ],
+  "tweaks": [
+    {
+      "id": "disable-telemetry",
+      "name": "Turn off telemetry",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Sets diagnostic data to the minimum and turns off the Connected User Experiences (DiagTrack) service that uploads it.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+          "name": "AllowTelemetry",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\DataCollection",
+          "name": "AllowTelemetry",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DataCollection",
+          "name": "DoNotShowFeedbackNotifications",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "services": [
+        {
+          "name": "DiagTrack",
+          "startup": "Disabled"
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-ceip-tasks",
+      "name": "Turn off compatibility and CEIP telemetry",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Turns off the Customer Experience Improvement Program, the app compatibility inventory, and the scheduled tasks that collect and send that data.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat",
+          "name": "AITEnable",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppCompat",
+          "name": "DisableInventory",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\SQMClient\\Windows",
+          "name": "CEIPEnable",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "tasks": [
+        "\\Microsoft\\Windows\\Application Experience\\Microsoft Compatibility Appraiser",
+        "\\Microsoft\\Windows\\Application Experience\\ProgramDataUpdater",
+        "\\Microsoft\\Windows\\Autochk\\Proxy",
+        "\\Microsoft\\Windows\\Customer Experience Improvement Program\\Consolidator",
+        "\\Microsoft\\Windows\\Customer Experience Improvement Program\\UsbCeip",
+        "\\Microsoft\\Windows\\DiskDiagnostic\\Microsoft-Windows-DiskDiagnosticDataCollector"
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-advertising-id",
+      "name": "Turn off advertising ID",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Stops apps from using your advertising ID and turns off ads tailored from your diagnostic data.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\AdvertisingInfo",
+          "name": "Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AdvertisingInfo",
+          "name": "DisabledByGroupPolicy",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Privacy",
+          "name": "TailoredExperiencesWithDiagnosticDataEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-activity-history",
+      "name": "Turn off activity history",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Stops Windows from recording and uploading what you do (the old Timeline). Clipboard history keeps working.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "EnableActivityFeed",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "PublishUserActivities",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "UploadUserActivities",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-location",
+      "name": "Turn off location tracking",
+      "category": "Privacy & Telemetry",
+      "risk": "moderate",
+      "description": "Blocks location access for Windows and all apps. Maps, weather and Find My Device will no longer know where you are.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\location",
+          "name": "Value",
+          "type": "String",
+          "value": "Deny"
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Sensor\\Overrides\\{BFA794E4-F964-4FDB-90F6-51056BFE4B44}",
+          "name": "SensorPermissionState",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SYSTEM\\Maps",
+          "name": "AutoUpdateEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "services": [
+        {
+          "name": "lfsvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-typing-inking-data",
+      "name": "Stop typing and inking data collection",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Stops Windows learning from what you type and write to build a personal dictionary, and stops harvesting contacts for it.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\InputPersonalization",
+          "name": "RestrictImplicitInkCollection",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\InputPersonalization",
+          "name": "RestrictImplicitTextCollection",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\InputPersonalization\\TrainedDataStore",
+          "name": "HarvestContacts",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Personalization\\Settings",
+          "name": "AcceptedPrivacyPolicy",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Input\\TIPC",
+          "name": "Enabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-online-speech",
+      "name": "Turn off online speech recognition",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Keeps voice input on your PC instead of sending it to Microsoft's cloud speech service.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Speech_OneCore\\Settings\\OnlineSpeechPrivacy",
+          "name": "HasAccepted",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-app-launch-tracking",
+      "name": "Turn off app launch tracking",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Stops Windows recording which apps you open. The Start menu's most-used list will be empty.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_TrackProgs",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-feedback-prompts",
+      "name": "Turn off feedback prompts",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Stops Windows asking you to rate it or give feedback.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Siuf\\Rules",
+          "name": "NumberOfSIUFInPeriod",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Siuf\\Rules",
+          "name": "PeriodInNanoSeconds",
+          "type": "QWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-error-reporting",
+      "name": "Turn off Windows Error Reporting",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Stops crash reports from being sent to Microsoft and the popups that ask about them.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\Windows Error Reporting",
+          "name": "Disabled",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Error Reporting",
+          "name": "Disabled",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "services": [
+        {
+          "name": "WerSvc",
+          "startup": "Disabled"
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-defender-sample-submission",
+      "name": "Stop Defender sending file samples",
+      "category": "Privacy & Telemetry",
+      "risk": "moderate",
+      "description": "Stops Microsoft Defender from uploading suspicious files for cloud analysis. Protection still runs, but new threats may be caught later.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "$State.prev = (Get-MpPreference -ErrorAction Stop).SubmitSamplesConsent\nSet-MpPreference -SubmitSamplesConsent 2 -ErrorAction Stop",
+      "undo": "$v = 1; if ($null -ne $State.prev) { $v = [int]$State.prev }\nSet-MpPreference -SubmitSamplesConsent $v -ErrorAction Stop"
+    },
+    {
+      "id": "devtools-telemetry-optout",
+      "name": "Opt out of PowerShell and .NET telemetry",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Sets the official opt-out variables so PowerShell 7 and the .NET SDK stop sending usage data, for all users.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment",
+          "name": "POWERSHELL_TELEMETRY_OPTOUT",
+          "type": "String",
+          "value": "1"
+        },
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Environment",
+          "name": "DOTNET_CLI_TELEMETRY_OPTOUT",
+          "type": "String",
+          "value": "1"
+        }
+      ],
+      "signOut": true,
+      "recommended": true
+    },
+    {
+      "id": "disable-office-telemetry",
+      "name": "Turn off Office telemetry",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Sets Microsoft Office policies that stop usage and diagnostic data being sent.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\office\\common\\clienttelemetry",
+          "name": "DisableTelemetry",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\office\\16.0\\common\\clienttelemetry",
+          "name": "SendTelemetry",
+          "type": "DWord",
+          "value": 3
+        },
+        {
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\office\\16.0\\osm",
+          "name": "EnableLogging",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\office\\16.0\\osm",
+          "name": "EnableUpload",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-cloud-search",
+      "name": "Turn off cloud search",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Stops Windows Search looking in your Microsoft or work account and keeping a search history.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search",
+          "name": "AllowCloudSearch",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsMSACloudSearchEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsAADCloudSearchEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsDeviceSearchHistoryEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-clipboard-sync",
+      "name": "Turn off clipboard history and sync",
+      "category": "Privacy & Telemetry",
+      "risk": "moderate",
+      "description": "Turns off Win+V clipboard history and syncing your clipboard to other devices.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "AllowClipboardHistory",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "AllowCrossDeviceClipboard",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-recall",
+      "name": "Turn off Windows Recall",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Blocks Recall from taking snapshots of your screen (Copilot+ PCs only; does nothing elsewhere).",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "DisableAIDataAnalysis",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "AllowRecallEnablement",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsAI",
+          "name": "DisableAIDataAnalysis",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-copilot",
+      "name": "Turn off Copilot",
+      "category": "Privacy & Telemetry",
+      "risk": "moderate",
+      "description": "Hides and blocks Windows Copilot and turns off the AI features in Notepad. Windows may show these settings as managed by your organization.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+          "name": "TurnOffWindowsCopilot",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsCopilot",
+          "name": "TurnOffWindowsCopilot",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowCopilotButton",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\WindowsNotepad",
+          "name": "DisableAIFeatures",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "disable-find-my-device",
+      "name": "Turn off Find My Device",
+      "category": "Privacy & Telemetry",
+      "risk": "moderate",
+      "description": "Stops sending this PC's location to your Microsoft account. You will not be able to locate it if it is lost or stolen.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\FindMyDevice",
+          "name": "AllowFindMyDevice",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "block-app-diagnostics",
+      "name": "Block app diagnostics access",
+      "category": "Privacy & Telemetry",
+      "risk": "safe",
+      "description": "Stops Store apps from reading information about the other apps you are running.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\appDiagnostics",
+          "name": "Value",
+          "type": "String",
+          "value": "Deny"
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-telemetry-autologgers",
+      "name": "Turn off telemetry trace loggers",
+      "category": "Privacy & Telemetry",
+      "risk": "moderate",
+      "description": "Turns off the background event loggers that feed telemetry. Can make some diagnostics harder later.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger\\AutoLogger-Diagtrack-Listener",
+          "name": "Start",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger\\Diagtrack-Listener",
+          "name": "Start",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\WMI\\Autologger\\SQMLogger",
+          "name": "Start",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-wap-push",
+      "name": "Turn off WAP push message routing",
+      "category": "Privacy & Telemetry",
+      "risk": "moderate",
+      "description": "Disables dmwappushservice, a channel used for telemetry and some device management. Leave on if your PC is managed by work or school.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "dmwappushservice",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-diagnostics-hub",
+      "name": "Turn off the diagnostics hub collector",
+      "category": "Privacy & Telemetry",
+      "risk": "moderate",
+      "description": "Disables the standard collector service used for diagnostics tracing. Visual Studio profiling needs it.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "diagnosticshub.standardcollector.service",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-consumer-features",
+      "name": "Stop promoted app installs",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Stops Windows silently installing promoted apps and games (like Candy Crush) and reduces Store suggestions.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent",
+          "name": "DisableWindowsConsumerFeatures",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SilentInstalledAppsEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "PreInstalledAppsEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "OemPreInstalledAppsEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-tips-suggestions",
+      "name": "Turn off tips and suggestions",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Turns off tips, tricks, suggested content in Settings and Start, and the 'get even more out of Windows' notifications.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338388Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338389Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338393Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353694Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-353696Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SystemPaneSuggestionsEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SoftLandingEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\CloudContent",
+          "name": "DisableSoftLanding",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-setup-reminders",
+      "name": "Turn off 'finish setting up' reminders",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Stops the full-screen 'let's finish setting up your device' nags and Microsoft account reminders.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement",
+          "name": "ScoobeSystemSettingEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-310093Enabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-spotlight",
+      "name": "Turn off Windows Spotlight",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Stops rotating lock screen pictures, the 'fun facts' on them, and the downloads behind them.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\CloudContent",
+          "name": "DisableWindowsSpotlightFeatures",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "RotatingLockScreenEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "RotatingLockScreenOverlayEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
+          "name": "SubscribedContent-338387Enabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-start-recommendations",
+      "name": "Hide Start menu recommendations",
+      "category": "Ads & Suggestions",
+      "risk": "moderate",
+      "description": "Hides the Recommended section in the Windows 11 Start menu. Uses an education-edition flag, which also turns off Spotlight on the desktop.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "HideRecommendedSection",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\Start",
+          "name": "HideRecommendedSection",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\PolicyManager\\current\\device\\Education",
+          "name": "IsEducationEnvironment",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Start_IrisRecommendations",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "disable-web-search",
+      "name": "Turn off Bing results in Start search",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Start menu search only searches your PC, with no Bing or web suggestions.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "BingSearchEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "DisableSearchBoxSuggestions",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "signOut": true,
+      "recommended": true
+    },
+    {
+      "id": "disable-search-highlights",
+      "name": "Turn off search highlights",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Removes the daily illustrations and trending content from the search box.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SearchSettings",
+          "name": "IsDynamicSearchBoxEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search",
+          "name": "EnableDynamicContentInWSB",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-store-search-results",
+      "name": "Hide Microsoft Store results in search",
+      "category": "Ads & Suggestions",
+      "risk": "moderate",
+      "description": "Stops Start search suggesting Store apps you don't have, by locking the Store's local search database.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "$db = \"$env:LOCALAPPDATA\\Packages\\Microsoft.WindowsStore_8wekyb3d8bbwe\\LocalState\\store.db\"\nif (-not (Test-Path -LiteralPath $db)) { throw \"Microsoft Store database not found. Open the Store once, then try again.\" }\nicacls $db /deny '*S-1-1-0:F' | Out-Null\nif ($LASTEXITCODE -ne 0) { throw \"icacls failed ($LASTEXITCODE)\" }",
+      "undo": "$db = \"$env:LOCALAPPDATA\\Packages\\Microsoft.WindowsStore_8wekyb3d8bbwe\\LocalState\\store.db\"\nif (Test-Path -LiteralPath $db) { icacls $db /remove:d '*S-1-1-0' | Out-Null }"
+    },
+    {
+      "id": "disable-explorer-ads",
+      "name": "Turn off File Explorer ads",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Stops OneDrive and Microsoft 365 promotions inside File Explorer.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowSyncProviderNotifications",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "restartExplorer": true,
+      "recommended": true
+    },
+    {
+      "id": "disable-suggested-actions",
+      "name": "Turn off suggested actions",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Stops the popup offering actions when you copy a date or phone number (Windows 11).",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SmartActionPlatform\\SmartClipboard",
+          "name": "Disabled",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-widgets",
+      "name": "Turn off Widgets and News",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Turns off the Widgets board, the weather and news on the taskbar, and Windows 10 News and Interests. The app stays installed.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Dsh",
+          "name": "AllowNewsAndInterests",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Feeds",
+          "name": "EnableFeeds",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "hide-chat-icon",
+      "name": "Hide the Teams Chat icon",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Removes the Chat (Teams) button from the Windows 11 taskbar.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Chat",
+          "name": "ChatIcon",
+          "type": "DWord",
+          "value": 3
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarMn",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "hide-meet-now",
+      "name": "Hide Meet Now",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Removes the Meet Now icon from the Windows 10 taskbar.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+          "name": "HideSCAMeetNow",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "disable-ink-workspace",
+      "name": "Turn off Windows Ink Workspace",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Turns off the pen workspace and its suggested apps. Pens still work.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\WindowsInkWorkspace",
+          "name": "AllowWindowsInkWorkspace",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\WindowsInkWorkspace",
+          "name": "AllowSuggestedAppsInWindowsInkWorkspace",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "prevent-device-companion-apps",
+      "name": "Stop device companion app installs",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Stops Windows downloading extra vendor apps and ads when you plug in devices like monitors or mice. Drivers still install.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Device Metadata",
+          "name": "PreventDeviceMetadataFromNetwork",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-cortana",
+      "name": "Turn off Cortana",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Turns off Cortana in Windows Search and its background hooks.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Search",
+          "name": "AllowCortana",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-mixed-reality",
+      "name": "Turn off Mixed Reality first-run",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Marks Windows Mixed Reality as not set up so its portal does not run in the background.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Holographic",
+          "name": "FirstRunSucceeded",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "keep-classic-outlook",
+      "name": "Keep classic Outlook",
+      "category": "Ads & Suggestions",
+      "risk": "safe",
+      "description": "Stops Office from switching you to the new Outlook app and hides the 'try the new Outlook' toggle.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Outlook\\Options\\General",
+          "name": "DoNewOutlookAutoMigration",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Office\\16.0\\Outlook\\Preferences",
+          "name": "NewOutlookMigrationUserSetting",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Office\\16.0\\Outlook\\Options\\General",
+          "name": "HideNewOutlookToggle",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "disable-background-apps",
+      "name": "Turn off background apps",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Stops Microsoft Store apps running in the background. Saves memory and battery, but those apps may not send notifications until opened.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\BackgroundAccessApplications",
+          "name": "GlobalUserDisabled",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\AppPrivacy",
+          "name": "LetAppsRunInBackground",
+          "type": "DWord",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "services-manual",
+      "name": "Set rarely used services to start on demand",
+      "category": "Background Apps & Services",
+      "risk": "safe",
+      "description": "Stops the Maps manager, Storage service, Internet Connection Sharing and Offline Files from starting with Windows. They still start when something needs them (Offline Files and ICS are switched off).",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "MapsBroker",
+          "startup": "Manual"
+        },
+        {
+          "name": "StorSvc",
+          "startup": "Manual"
+        },
+        {
+          "name": "SharedAccess",
+          "startup": "Disabled"
+        },
+        {
+          "name": "CscService",
+          "startup": "Disabled"
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-sysmain",
+      "name": "Turn off SysMain (Superfetch)",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Stops preloading apps into memory. Helps on low-RAM or busy-disk PCs; on hard drives apps may open a little slower.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "SysMain",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-search-indexing",
+      "name": "Turn off search indexing",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Stops the Windows Search indexer. Less background disk use, but searching files and Outlook mail becomes slower.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "WSearch",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-xbox-services",
+      "name": "Turn off Xbox services",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Disables Xbox sign-in, cloud saves and accessory services. Xbox app and Game Pass games need these.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "XblAuthManager",
+          "startup": "Disabled"
+        },
+        {
+          "name": "XblGameSave",
+          "startup": "Disabled"
+        },
+        {
+          "name": "XboxGipSvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "XboxNetApiSvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-gameinput",
+      "name": "Turn off GameInput service",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Disables the GameInput service. Some newer games use it for controllers.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "GameInputSvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-print-spooler",
+      "name": "Turn off printing",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Disables the Print Spooler. You cannot print, including to PDF, until this is undone.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "Spooler",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-sensors",
+      "name": "Turn off sensor and geolocation services",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Disables sensor services. On laptops and tablets this breaks auto-rotate and automatic brightness.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "SensorService",
+          "startup": "Disabled"
+        },
+        {
+          "name": "SensrSvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "SensorDataService",
+          "startup": "Disabled"
+        },
+        {
+          "name": "lfsvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-connected-devices",
+      "name": "Turn off Connected Devices Platform",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Disables the services behind Nearby Sharing, Phone Link and 'continue on PC'.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\CDPUserSvc",
+          "name": "Start",
+          "type": "DWord",
+          "value": 4
+        }
+      ],
+      "services": [
+        {
+          "name": "CDPSvc",
+          "startup": "Disabled"
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-insider-service",
+      "name": "Turn off Windows Insider service",
+      "category": "Background Apps & Services",
+      "risk": "safe",
+      "description": "Disables the Insider program service. Leave on if you use Insider builds.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "wisvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-retail-demo",
+      "name": "Turn off Retail Demo service",
+      "category": "Background Apps & Services",
+      "risk": "safe",
+      "description": "Disables the store-display demo mode service.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "RetailDemo",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-parental-controls",
+      "name": "Turn off Parental Controls service",
+      "category": "Background Apps & Services",
+      "risk": "safe",
+      "description": "Disables the Microsoft Family monitoring service. Leave on if this PC uses Family Safety.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "WpcMonSvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-pca",
+      "name": "Turn off Program Compatibility Assistant",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Stops Windows watching old programs and offering compatibility fixes.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "PcaSvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-spatial-data",
+      "name": "Turn off Spatial Data service",
+      "category": "Background Apps & Services",
+      "risk": "safe",
+      "description": "Disables the service used by mixed reality headsets.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "SpatialDataService",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-link-tracking",
+      "name": "Turn off Distributed Link Tracking",
+      "category": "Background Apps & Services",
+      "risk": "safe",
+      "description": "Stops tracking shortcuts to files moved across network drives.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "TrkWks",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-device-setup-manager",
+      "name": "Turn off Device Setup Manager",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Stops background download of device info and apps when you connect hardware. New devices may need drivers installed manually.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "DsmSvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-biometrics",
+      "name": "Turn off Windows Biometric service",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Disables fingerprint and face sign-in (Windows Hello). Only for PCs without those sensors.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "WbioSrvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-touch-services",
+      "name": "Turn off touch keyboard and ink services",
+      "category": "Background Apps & Services",
+      "risk": "advanced",
+      "description": "Disables the touch keyboard and handwriting service. On Windows 11 this can break typing in some modern apps and the emoji panel.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "TabletInputService",
+          "startup": "Disabled"
+        },
+        {
+          "name": "TextInputManagementService",
+          "startup": "Disabled"
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-bluetooth",
+      "name": "Turn off Bluetooth services",
+      "category": "Background Apps & Services",
+      "risk": "advanced",
+      "description": "Disables the Bluetooth stack. Bluetooth mice, headphones and controllers stop working.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "bthserv",
+          "startup": "Disabled"
+        },
+        {
+          "name": "BTAGService",
+          "startup": "Disabled"
+        },
+        {
+          "name": "BthAvctpSvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-camera-frame-server",
+      "name": "Turn off Camera Frame Server",
+      "category": "Background Apps & Services",
+      "risk": "advanced",
+      "description": "Disables the service that shares a webcam between apps. Many camera and video call apps will stop working.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "FrameServer",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-device-association",
+      "name": "Turn off device pairing brokers",
+      "category": "Background Apps & Services",
+      "risk": "advanced",
+      "description": "Disables the pairing services behind Phone Link and some Bluetooth pairing. New devices may fail to pair.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\DeviceAssociationBrokerSvc",
+          "name": "Start",
+          "type": "DWord",
+          "value": 4
+        }
+      ],
+      "services": [
+        {
+          "name": "DeviceAssociationService",
+          "startup": "Disabled"
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-time-broker",
+      "name": "Turn off Time Broker",
+      "category": "Background Apps & Services",
+      "risk": "advanced",
+      "description": "Stops the service that wakes Store apps on a schedule. Can break notifications and background sync for many apps.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\TimeBrokerSvc",
+          "name": "Start",
+          "type": "DWord",
+          "value": 4
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-appx-deployment",
+      "name": "Turn off app (AppX) deployment",
+      "category": "Background Apps & Services",
+      "risk": "advanced",
+      "description": "Stops Store and modern app installs and updates. Store apps, including some Windows parts, cannot be installed or updated.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\AppXSvc",
+          "name": "Start",
+          "type": "DWord",
+          "value": 4
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-nvidia-telemetry",
+      "name": "Turn off NVIDIA telemetry",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Disables NVIDIA's telemetry service and its scheduled report tasks, if installed. Games and the driver are not affected.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "NvTelemetryContainer",
+          "startup": "Disabled"
+        }
+      ],
+      "apply": "$t = @(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskName -like 'NvTm*' -and $_.State -ne 'Disabled' })\n$State.tasks = @($t | ForEach-Object { $_.TaskPath + $_.TaskName })\n$t | Disable-ScheduledTask -ErrorAction SilentlyContinue | Out-Null",
+      "undo": "foreach ($full in @($State.tasks)) {\n  if (-not $full) { continue }\n  $i = $full.LastIndexOf('\\')\n  Enable-ScheduledTask -TaskPath $full.Substring(0, $i + 1) -TaskName $full.Substring($i + 1) -ErrorAction SilentlyContinue | Out-Null\n}"
+    },
+    {
+      "id": "disable-amd-services",
+      "name": "Turn off AMD background services",
+      "category": "Background Apps & Services",
+      "risk": "moderate",
+      "description": "Disables AMD External Events and Crash Defender, if installed. Some Radeon software features (like FreeSync hotkeys) may stop working.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "AMD External Events Utility",
+          "startup": "Disabled"
+        },
+        {
+          "name": "AMD Crash Defender Service",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "reduce-visual-effects",
+      "name": "Reduce visual effects",
+      "category": "Performance",
+      "risk": "safe",
+      "description": "Turns off animations, shadows, transparency and Aero Peek for a snappier feel. Windows looks plainer.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\VisualEffects",
+          "name": "VisualFXSetting",
+          "type": "DWord",
+          "value": 3
+        },
+        {
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "UserPreferencesMask",
+          "type": "Binary",
+          "value": [
+            144,
+            18,
+            3,
+            128,
+            16,
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "DragFullWindows",
+          "type": "String",
+          "value": "0"
+        },
+        {
+          "path": "HKCU:\\Control Panel\\Desktop\\WindowMetrics",
+          "name": "MinAnimate",
+          "type": "String",
+          "value": "0"
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ListviewAlphaSelect",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ListviewShadow",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarAnimations",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\DWM",
+          "name": "EnableAeroPeek",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "EnableTransparency",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "signOut": true
+    },
+    {
+      "id": "menu-show-delay",
+      "name": "Remove menu delay",
+      "category": "Performance",
+      "risk": "safe",
+      "description": "Cuts the delay before menus open from 400 ms to 20 ms.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "MenuShowDelay",
+          "type": "String",
+          "value": "20"
+        }
+      ],
+      "signOut": true,
+      "recommended": true
+    },
+    {
+      "id": "disable-startup-delay",
+      "name": "Remove startup app delay",
+      "category": "Performance",
+      "risk": "safe",
+      "description": "Removes the hidden delay before your startup apps launch after sign-in.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize",
+          "name": "StartupDelayInMSec",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Serialize",
+          "name": "WaitForIdleState",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "faster-shutdown",
+      "name": "Faster shutdown",
+      "category": "Performance",
+      "risk": "moderate",
+      "description": "Closes apps that hang at shutdown after a few seconds. Unsaved work in a frozen app can be lost.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "AutoEndTasks",
+          "type": "String",
+          "value": "1"
+        },
+        {
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "HungAppTimeout",
+          "type": "String",
+          "value": "3000"
+        },
+        {
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "WaitToKillAppTimeout",
+          "type": "String",
+          "value": "5000"
+        },
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control",
+          "name": "WaitToKillServiceTimeout",
+          "type": "String",
+          "value": "5000"
+        }
+      ],
+      "signOut": true
+    },
+    {
+      "id": "separate-process-folders",
+      "name": "Open folders in a separate process",
+      "category": "Performance",
+      "risk": "safe",
+      "description": "Runs folder windows in their own process, so a stuck folder doesn't freeze the taskbar. Uses a little more memory.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "SeparateProcess",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "signOut": true
+    },
+    {
+      "id": "disable-folder-discovery",
+      "name": "Turn off folder type discovery",
+      "category": "Performance",
+      "risk": "safe",
+      "description": "Stops File Explorer scanning big folders to guess a view (Pictures, Music), which makes them open faster.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "apply": "$base = 'HKCU:\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell'\nforeach ($k in 'Bags', 'BagMRU') { if (Test-Path \"$base\\$k\") { Remove-Item \"$base\\$k\" -Recurse -Force } }\n$all = \"$base\\Bags\\AllFolders\\Shell\"\nNew-Item -Path $all -Force | Out-Null\nNew-ItemProperty -Path $all -Name FolderType -Value NotSpecified -PropertyType String -Force | Out-Null",
+      "undo": "$base = 'HKCU:\\Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\Shell'\nforeach ($k in 'Bags', 'BagMRU') { if (Test-Path \"$base\\$k\") { Remove-Item \"$base\\$k\" -Recurse -Force } }",
+      "restartExplorer": true,
+      "recommended": true
+    },
+    {
+      "id": "disable-thumbnails",
+      "name": "Turn off File Explorer thumbnails",
+      "category": "Performance",
+      "risk": "moderate",
+      "description": "Shows icons instead of picture and video previews, which avoids lag in big media folders.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "IconsOnly",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "disable-auto-maintenance",
+      "name": "Turn off automatic maintenance",
+      "category": "Performance",
+      "risk": "moderate",
+      "description": "Stops Windows running maintenance (scans, optimisation, diagnostics) while the PC is idle or during games. You can still run it manually.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Schedule\\Maintenance",
+          "name": "MaintenanceDisabled",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "disable-language-autoinstall",
+      "name": "Stop automatic language feature installs",
+      "category": "Performance",
+      "risk": "safe",
+      "description": "Stops Windows downloading speech and handwriting packs for your languages in the background.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "tasks": [
+        "\\Microsoft\\Windows\\LanguageComponentsInstaller\\Installation",
+        "\\Microsoft\\Windows\\LanguageComponentsInstaller\\ReconcileLanguageResources"
+      ]
+    },
+    {
+      "id": "ntfs-lean",
+      "name": "Turn off NTFS last-access times and short names",
+      "category": "Performance",
+      "risk": "moderate",
+      "description": "Stops NTFS updating a 'last opened' time on every read and creating old 8.3 short file names. Old installers and backup tools may rely on them.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+          "name": "NtfsDisableLastAccessUpdate",
+          "type": "DWord",
+          "value": 2147483649
+        },
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+          "name": "NtfsDisable8dot3NameCreation",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-prefetcher",
+      "name": "Turn off prefetch",
+      "category": "Performance",
+      "risk": "moderate",
+      "description": "Stops Windows recording app launch traces to preload them later. Useful on fast SSDs; on hard drives apps can open slower.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management\\PrefetchParameters",
+          "name": "EnablePrefetcher",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management\\PrefetchParameters",
+          "name": "EnableSuperfetch",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-memory-compression",
+      "name": "Turn off memory compression",
+      "category": "Performance",
+      "risk": "moderate",
+      "description": "Stops Windows compressing memory. Saves some CPU on PCs with 16 GB or more; on low-RAM PCs it makes things slower.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "apply": "Disable-MMAgent -MemoryCompression -ErrorAction Stop",
+      "undo": "Enable-MMAgent -MemoryCompression -ErrorAction Stop",
+      "reboot": true
+    },
+    {
+      "id": "svchost-splitting",
+      "name": "Group service host processes",
+      "category": "Performance",
+      "risk": "advanced",
+      "description": "Runs Windows services in fewer svchost.exe processes to save a little memory. A crash in one service can then take others down with it.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control",
+          "name": "SvcHostSplitThresholdInKB",
+          "type": "DWord",
+          "value": 4294967295
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "large-system-cache",
+      "name": "Use a large file system cache",
+      "category": "Performance",
+      "risk": "advanced",
+      "description": "Gives more RAM to caching files. Only for PCs with 16 GB or more; can starve apps of memory.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "LargeSystemCache",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-paging-executive",
+      "name": "Keep the kernel in RAM",
+      "category": "Performance",
+      "risk": "advanced",
+      "description": "Stops Windows paging kernel and driver code to disk. Only for PCs with 16 GB or more.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "DisablePagingExecutive",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-game-dvr",
+      "name": "Turn off Game DVR and Game Bar capture",
+      "category": "Gaming",
+      "risk": "safe",
+      "description": "Stops background game recording and its overhead. Win+G clips and screenshots no longer work.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\System\\GameConfigStore",
+          "name": "GameDVR_Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\GameDVR",
+          "name": "AppCaptureEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\GameDVR",
+          "name": "AllowGameDVR",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-fullscreen-optimizations",
+      "name": "Turn off fullscreen optimizations",
+      "category": "Gaming",
+      "risk": "moderate",
+      "description": "Forces real exclusive fullscreen in games instead of Windows' borderless hybrid. Can lower input lag in older games; can make alt-tab slower.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\System\\GameConfigStore",
+          "name": "GameDVR_FSEBehaviorMode",
+          "type": "DWord",
+          "value": 2
+        },
+        {
+          "path": "HKCU:\\System\\GameConfigStore",
+          "name": "GameDVR_FSEBehavior",
+          "type": "DWord",
+          "value": 2
+        },
+        {
+          "path": "HKCU:\\System\\GameConfigStore",
+          "name": "GameDVR_HonorUserFSEBehaviorMode",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU:\\System\\GameConfigStore",
+          "name": "GameDVR_DXGIHonorFSEWindowsCompatible",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "disable-gamebar-controller",
+      "name": "Stop the Xbox button opening Game Bar",
+      "category": "Gaming",
+      "risk": "safe",
+      "description": "Pressing the Xbox button on a controller no longer opens Game Bar.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\GameBar",
+          "name": "UseNexusForGameBarEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-game-mode",
+      "name": "Turn off Game Mode",
+      "category": "Gaming",
+      "risk": "moderate",
+      "description": "Turns off Windows Game Mode. Game Mode helps most PCs; turn it off only if a game stutters with it on.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\GameBar",
+          "name": "AllowAutoGameMode",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\GameBar",
+          "name": "AutoGameModeEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-mouse-acceleration",
+      "name": "Turn off mouse acceleration",
+      "category": "Gaming",
+      "risk": "safe",
+      "description": "Turns off 'Enhance pointer precision' so the cursor moves the same distance however fast you move the mouse.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Control Panel\\Mouse",
+          "name": "MouseSpeed",
+          "type": "String",
+          "value": "0"
+        },
+        {
+          "path": "HKCU:\\Control Panel\\Mouse",
+          "name": "MouseThreshold1",
+          "type": "String",
+          "value": "0"
+        },
+        {
+          "path": "HKCU:\\Control Panel\\Mouse",
+          "name": "MouseThreshold2",
+          "type": "String",
+          "value": "0"
+        }
+      ],
+      "signOut": true
+    },
+    {
+      "id": "windowed-game-optimizations",
+      "name": "Optimize windowed games",
+      "category": "Gaming",
+      "risk": "safe",
+      "description": "Lets borderless and windowed DirectX 10/11 games use the faster flip presentation model. Replaces other per-PC DirectX graphics settings.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\DirectX\\UserGpuPreferences",
+          "name": "DirectXUserGlobalSettings",
+          "type": "String",
+          "value": "SwapEffectUpgradeEnable=1;"
+        }
+      ]
+    },
+    {
+      "id": "enable-hags",
+      "name": "Turn on hardware GPU scheduling",
+      "category": "Gaming",
+      "risk": "moderate",
+      "description": "Lets the graphics card manage its own memory scheduling (HAGS). Needed for DLSS frame generation; occasionally causes stutter on older cards.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers",
+          "name": "HwSchMode",
+          "type": "DWord",
+          "value": 2
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-mpo",
+      "name": "Turn off multiplane overlay (MPO)",
+      "category": "Gaming",
+      "risk": "moderate",
+      "description": "Fixes flicker and black screens some NVIDIA and AMD cards have with multiplane overlay.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\Dwm",
+          "name": "OverlayTestMode",
+          "type": "DWord",
+          "value": 5
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "gpu-tdr-delay",
+      "name": "Give the GPU driver more time before reset",
+      "category": "Gaming",
+      "risk": "moderate",
+      "description": "Raises the graphics driver timeout from 2 to 10 seconds, which avoids 'display driver stopped responding' crashes under heavy load.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\GraphicsDrivers",
+          "name": "TdrDelay",
+          "type": "DWord",
+          "value": 10
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "mmcss-games",
+      "name": "Prioritize games in the multimedia scheduler",
+      "category": "Gaming",
+      "risk": "moderate",
+      "description": "Reserves less CPU for background tasks and gives games a higher scheduling and GPU priority.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+          "name": "SystemResponsiveness",
+          "type": "DWord",
+          "value": 10
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games",
+          "name": "GPU Priority",
+          "type": "DWord",
+          "value": 8
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games",
+          "name": "Priority",
+          "type": "DWord",
+          "value": 6
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games",
+          "name": "Scheduling Category",
+          "type": "String",
+          "value": "High"
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile\\Tasks\\Games",
+          "name": "SFIO Priority",
+          "type": "String",
+          "value": "High"
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-dynamic-tick",
+      "name": "Turn off dynamic tick",
+      "category": "Gaming",
+      "risk": "advanced",
+      "description": "Makes the system timer tick at a steady rate, which can smooth frame times. Uses more power; not for laptops.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "apply": "bcdedit /set disabledynamictick yes | Out-Null\nif ($LASTEXITCODE -ne 0) { throw \"bcdedit failed ($LASTEXITCODE)\" }",
+      "undo": "bcdedit /deletevalue disabledynamictick | Out-Null",
+      "reboot": true
+    },
+    {
+      "id": "disable-hpet",
+      "name": "Turn off the HPET device",
+      "category": "Gaming",
+      "risk": "advanced",
+      "description": "Disables the High Precision Event Timer device so Windows uses the CPU's faster timer. Results vary by PC; test your games before and after.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "apply": "$d = Get-PnpDevice -FriendlyName 'High precision event timer' -ErrorAction Stop\n$d | Disable-PnpDevice -Confirm:$false -ErrorAction Stop",
+      "undo": "Get-PnpDevice -FriendlyName 'High precision event timer' -ErrorAction Stop | Enable-PnpDevice -Confirm:$false -ErrorAction Stop",
+      "reboot": true
+    },
+    {
+      "id": "msi-mode",
+      "name": "Use message-signaled interrupts (MSI)",
+      "category": "Gaming",
+      "risk": "advanced",
+      "description": "Switches the GPU, USB, NVMe and audio controllers to MSI mode where the device supports it, which can lower latency. A bad driver can fail to boot; create a restore point first.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "apply": "$State.devices = @{}\n$classes = 'Display', 'USB', 'SCSIAdapter', 'HDC', 'MEDIA'\n$devs = Get-PnpDevice -PresentOnly -Status OK -ErrorAction SilentlyContinue | Where-Object { $classes -contains $_.Class -and $_.InstanceId -like 'PCI\\*' }\nforeach ($d in $devs) {\n  $p = \"HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\$($d.InstanceId)\\Device Parameters\\Interrupt Management\\MessageSignaledInterruptProperties\"\n  $old = $null\n  if (Test-Path $p) { $old = (Get-ItemProperty -Path $p -Name MSISupported -ErrorAction SilentlyContinue).MSISupported }\n  try {\n    New-Item -Path $p -Force -ErrorAction Stop | Out-Null\n    New-ItemProperty -Path $p -Name MSISupported -Value 1 -PropertyType DWord -Force -ErrorAction Stop | Out-Null\n    $State.devices[$d.InstanceId] = $old\n    Write-WwtLog \"  MSI on: $($d.FriendlyName)\"\n  } catch { Write-WwtLog \"  Skipped $($d.FriendlyName): $($_.Exception.Message)\" 'WARN' }\n}",
+      "undo": "if ($State.devices) {\n  foreach ($id in @($State.devices.Keys)) {\n    $p = \"HKLM:\\SYSTEM\\CurrentControlSet\\Enum\\$id\\Device Parameters\\Interrupt Management\\MessageSignaledInterruptProperties\"\n    $old = $State.devices[$id]\n    if ($null -eq $old) { Remove-ItemProperty -Path $p -Name MSISupported -ErrorAction SilentlyContinue }\n    else { Set-ItemProperty -Path $p -Name MSISupported -Value ([int]$old) -ErrorAction SilentlyContinue }\n  }\n}",
+      "reboot": true
+    },
+    {
+      "id": "defender-game-exclusions",
+      "name": "Skip Defender scans in game folders",
+      "category": "Gaming",
+      "risk": "advanced",
+      "description": "Adds Microsoft Defender exclusions for C:\\Games and the Steam, Epic and Riot install folders that exist on this PC. Faster loading, but files there are not scanned.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "apply": "$cands = @(\"$env:SystemDrive\\Games\", \"${env:ProgramFiles(x86)}\\Steam\", \"$env:ProgramFiles\\Epic Games\", \"$env:SystemDrive\\Riot Games\")\n$steam = (Get-ItemProperty 'HKCU:\\Software\\Valve\\Steam' -Name SteamPath -ErrorAction SilentlyContinue).SteamPath\nif ($steam) {\n  $vdf = Join-Path $steam 'steamapps\\libraryfolders.vdf'\n  if (Test-Path $vdf) { foreach ($m in [regex]::Matches((Get-Content $vdf -Raw), '\"path\"\\s+\"([^\"]+)\"')) { $cands += ($m.Groups[1].Value -replace '\\\\\\\\', '\\') } }\n}\n$existing = @((Get-MpPreference).ExclusionPath)\n$added = @()\nforeach ($c in ($cands | Select-Object -Unique)) {\n  if ((Test-Path -LiteralPath $c) -and ($existing -notcontains $c)) { Add-MpPreference -ExclusionPath $c -ErrorAction Stop; $added += $c; Write-WwtLog \"  Excluded $c\" }\n}\n$State.added = $added",
+      "undo": "foreach ($c in @($State.added)) { if ($c) { Remove-MpPreference -ExclusionPath $c -ErrorAction SilentlyContinue } }"
+    },
+    {
+      "id": "high-performance-plan",
+      "name": "Use a high-performance power plan",
+      "category": "Power",
+      "risk": "moderate",
+      "description": "Creates and switches to the Ultimate Performance plan (or High Performance where it isn't available). Undo switches back to your old plan and deletes the new one. Not recommended on laptops running on battery.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "apply": "$State.previous = Get-WwtActivePowerScheme\n$out = powercfg /duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 2>&1 | Out-String\n$m = [regex]::Match($out, '[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}')\nif (-not $m.Success) {\n  $out = powercfg /duplicatescheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c 2>&1 | Out-String\n  $m = [regex]::Match($out, '[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}')\n}\nif (-not $m.Success) { throw \"Could not create a performance power plan: $out\" }\n$State.created = $m.Value\npowercfg /changename $m.Value 'WhyWeTweakin Performance' | Out-Null\npowercfg /setactive $m.Value | Out-Null",
+      "undo": "if ($State.previous) { powercfg /setactive $State.previous | Out-Null }\nif ($State.created) { powercfg /delete $State.created | Out-Null }"
+    },
+    {
+      "id": "disable-power-throttling",
+      "name": "Turn off power throttling",
+      "category": "Power",
+      "risk": "moderate",
+      "description": "Stops Windows slowing down background apps to save power. Uses more battery on laptops.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power\\PowerThrottling",
+          "name": "PowerThrottlingOff",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-core-parking",
+      "name": "Turn off CPU core parking (on AC power)",
+      "category": "Power",
+      "risk": "moderate",
+      "description": "Keeps all CPU cores awake while plugged in, for steadier frame times. Uses more power. Applies to the active power plan.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "power": [
+        {
+          "subgroup": "54533251-82be-4824-96c1-47b60b740d00",
+          "setting": "0cc5b647-c1df-4637-891a-dec35c318583",
+          "ac": 100
+        }
+      ]
+    },
+    {
+      "id": "disable-usb-suspend",
+      "name": "Turn off USB selective suspend",
+      "category": "Power",
+      "risk": "moderate",
+      "description": "Stops Windows putting USB devices to sleep, which fixes mice, headsets and controllers dropping out. Uses more battery.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "power": [
+        {
+          "subgroup": "2a737441-1930-4402-8d77-b2bebba308a3",
+          "setting": "48e6b7a6-50f5-4782-a5d4-53bb8f07e226",
+          "ac": 0,
+          "dc": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-pcie-aspm",
+      "name": "Turn off PCIe link power saving (on AC power)",
+      "category": "Power",
+      "risk": "moderate",
+      "description": "Keeps PCI Express links (GPU, NVMe) at full power while plugged in, avoiding wake-up latency.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "power": [
+        {
+          "subgroup": "501a4d13-42af-4429-9fd1-a8218c268e20",
+          "setting": "ee12f906-d277-404b-b6da-e5fa1a576df5",
+          "ac": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-ahci-lpm",
+      "name": "Turn off SATA link power management (on AC power)",
+      "category": "Power",
+      "risk": "advanced",
+      "description": "Keeps SATA drives' links fully awake while plugged in, avoiding small stalls. Uses more power.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "power": [
+        {
+          "subgroup": "0012ee47-9041-4b5d-9b77-535fba8b1442",
+          "setting": "0b2d69d7-a2a1-449c-9680-f91c70521c60",
+          "ac": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-nvme-idle",
+      "name": "Turn off NVMe idle power states (on AC power)",
+      "category": "Power",
+      "risk": "advanced",
+      "description": "Stops NVMe SSDs dropping into low-power states while plugged in. The drive runs warmer.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "power": [
+        {
+          "subgroup": "0012ee47-9041-4b5d-9b77-535fba8b1442",
+          "setting": "d639518a-e56d-4345-8af2-b9f32fb26109",
+          "ac": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-fast-startup",
+      "name": "Turn off Fast Startup",
+      "category": "Power",
+      "risk": "safe",
+      "description": "Makes Shut down a full shutdown. Fixes many driver and dual-boot problems; boot takes a few seconds longer.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power",
+          "name": "HiberbootEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-hibernation",
+      "name": "Turn off hibernation",
+      "category": "Power",
+      "risk": "moderate",
+      "description": "Deletes hiberfil.sys, freeing several GB of disk. Laptops lose the Hibernate option and Fast Startup.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer\\FlyoutMenuSettings",
+          "name": "ShowHibernateOption",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "apply": "powercfg /hibernate off | Out-Null",
+      "undo": "powercfg /hibernate on | Out-Null"
+    },
+    {
+      "id": "disable-standby-network",
+      "name": "Turn off network during sleep",
+      "category": "Power",
+      "risk": "moderate",
+      "description": "Stops laptops with Modern Standby using Wi-Fi while asleep. Saves battery; email and updates won't arrive while asleep.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Power\\PowerSettings\\f15576e8-98b7-4186-b944-eafa664402d9",
+          "name": "ACSettingIndex",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Power\\PowerSettings\\f15576e8-98b7-4186-b944-eafa664402d9",
+          "name": "DCSettingIndex",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-modern-standby",
+      "name": "Use classic S3 sleep instead of Modern Standby",
+      "category": "Power",
+      "risk": "advanced",
+      "description": "Turns off Modern Standby (S0) so sleep fully powers down like older PCs. Only works if the firmware supports S3; otherwise Sleep may disappear.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Power",
+          "name": "PlatformAoAcOverride",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-delivery-optimization",
+      "name": "Turn off update sharing (Delivery Optimization)",
+      "category": "Network",
+      "risk": "safe",
+      "description": "Stops Windows uploading updates to other PCs on the internet or your network.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\DeliveryOptimization",
+          "name": "DODownloadMode",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-network-throttling",
+      "name": "Turn off multimedia network throttling",
+      "category": "Network",
+      "risk": "moderate",
+      "description": "Removes the cap Windows puts on network traffic while audio or video plays.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Multimedia\\SystemProfile",
+          "name": "NetworkThrottlingIndex",
+          "type": "DWord",
+          "value": 4294967295
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "prefer-ipv4",
+      "name": "Prefer IPv4 over IPv6",
+      "category": "Network",
+      "risk": "moderate",
+      "description": "Uses IPv4 first when a site supports both, without turning IPv6 off. Can lower latency on networks with poor IPv6.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip6\\Parameters",
+          "name": "DisabledComponents",
+          "type": "DWord",
+          "value": 32
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-ipv6",
+      "name": "Turn off IPv6",
+      "category": "Network",
+      "risk": "advanced",
+      "description": "Turns IPv6 off on every adapter. Can break Xbox networking, some VPNs and IPv6-only networks. Don't combine with 'Prefer IPv4'.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip6\\Parameters",
+          "name": "DisabledComponents",
+          "type": "DWord",
+          "value": 255
+        }
+      ],
+      "apply": "Disable-NetAdapterBinding -Name '*' -ComponentID ms_tcpip6 -ErrorAction SilentlyContinue",
+      "undo": "Enable-NetAdapterBinding -Name '*' -ComponentID ms_tcpip6 -ErrorAction SilentlyContinue",
+      "reboot": true
+    },
+    {
+      "id": "disable-ipv6-tunnels",
+      "name": "Turn off IPv6 tunnels (Teredo, ISATAP, 6to4)",
+      "category": "Network",
+      "risk": "moderate",
+      "description": "Turns off old IPv6 tunnelling. Some Xbox Live party and NAT features use Teredo.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "apply": "netsh interface teredo set state disabled | Out-Null\nnetsh interface isatap set state disabled | Out-Null\nnetsh interface 6to4 set state disabled | Out-Null",
+      "undo": "netsh interface teredo set state default | Out-Null\nnetsh interface isatap set state default | Out-Null\nnetsh interface 6to4 set state default | Out-Null"
+    },
+    {
+      "id": "nagle-off",
+      "name": "Low-latency TCP (turn off Nagle)",
+      "category": "Network",
+      "risk": "moderate",
+      "description": "Sends small packets immediately on every network adapter and turns off receive segment coalescing. Can lower ping in some online games.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "apply": "$State.ifaces = @{}\n$root = 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces'\nforeach ($k in Get-ChildItem $root) {\n  $p = Get-ItemProperty $k.PSPath\n  if (-not ($p.DhcpIPAddress -or $p.IPAddress)) { continue }\n  $State.ifaces[$k.PSChildName] = @{ TcpAckFrequency = $p.TcpAckFrequency; TCPNoDelay = $p.TCPNoDelay }\n  Set-ItemProperty $k.PSPath -Name TcpAckFrequency -Value 1 -Type DWord\n  Set-ItemProperty $k.PSPath -Name TCPNoDelay -Value 1 -Type DWord\n}\n$g = Get-NetOffloadGlobalSetting -ErrorAction SilentlyContinue\nif ($g) { $State.rsc = [string]$g.ReceiveSegmentCoalescing; Set-NetOffloadGlobalSetting -ReceiveSegmentCoalescing Disabled -ErrorAction SilentlyContinue }",
+      "undo": "$root = 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces'\nif ($State.ifaces) {\n  foreach ($id in @($State.ifaces.Keys)) {\n    $p = \"$root\\$id\"; $o = $State.ifaces[$id]\n    foreach ($n in 'TcpAckFrequency', 'TCPNoDelay') {\n      if ($null -eq $o[$n]) { Remove-ItemProperty $p -Name $n -ErrorAction SilentlyContinue } else { Set-ItemProperty $p -Name $n -Value ([int]$o[$n]) -Type DWord }\n    }\n  }\n}\nif ($State.rsc) { Set-NetOffloadGlobalSetting -ReceiveSegmentCoalescing $State.rsc -ErrorAction SilentlyContinue }",
+      "reboot": true
+    },
+    {
+      "id": "nic-low-latency",
+      "name": "Turn off adapter interrupt moderation and Energy Efficient Ethernet",
+      "category": "Network",
+      "risk": "advanced",
+      "description": "Changes network driver settings so packets are handled immediately and the link never sleeps. Raises CPU use; not every adapter supports it.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "apply": "$State.props = @()\nforeach ($kw in '*InterruptModeration', '*EEE') {\n  foreach ($p in Get-NetAdapterAdvancedProperty -RegistryKeyword $kw -ErrorAction SilentlyContinue) {\n    $State.props += @{ Name = $p.Name; Keyword = $kw; Value = [string]($p.RegistryValue | Select-Object -First 1) }\n    Set-NetAdapterAdvancedProperty -Name $p.Name -RegistryKeyword $kw -RegistryValue 0 -ErrorAction SilentlyContinue\n  }\n}",
+      "undo": "foreach ($p in @($State.props)) { if ($p) { Set-NetAdapterAdvancedProperty -Name $p.Name -RegistryKeyword $p.Keyword -RegistryValue $p.Value -ErrorAction SilentlyContinue } }"
+    },
+    {
+      "id": "disable-tcp-autotuning",
+      "name": "Turn off TCP receive autotuning",
+      "category": "Network",
+      "risk": "advanced",
+      "description": "Fixes buffer bloat on a few broken routers, but usually lowers download speed on fast connections. Only use if you know you need it.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "apply": "$s = Get-NetTCPSetting -SettingName Internet -ErrorAction SilentlyContinue\nif ($s) { $State.level = [string]$s.AutoTuningLevelLocal }\nnetsh int tcp set global autotuninglevel=disabled | Out-Null",
+      "undo": "$l = 'normal'; if ($State.level) { $l = $State.level.ToLower() }\nnetsh int tcp set global autotuninglevel=$l | Out-Null"
+    },
+    {
+      "id": "disable-netbios",
+      "name": "Turn off NetBIOS over TCP/IP",
+      "category": "Network",
+      "risk": "moderate",
+      "description": "Stops old NetBIOS name broadcasts on every adapter. Very old network shares and printers may stop being found by name.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "apply": "$State.ifaces = @{}\nforeach ($k in Get-ChildItem 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\NetBT\\Parameters\\Interfaces') {\n  $State.ifaces[$k.PSChildName] = (Get-ItemProperty $k.PSPath -Name NetbiosOptions -ErrorAction SilentlyContinue).NetbiosOptions\n  Set-ItemProperty $k.PSPath -Name NetbiosOptions -Value 2 -Type DWord\n}",
+      "undo": "if ($State.ifaces) {\n  foreach ($id in @($State.ifaces.Keys)) {\n    $p = \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\NetBT\\Parameters\\Interfaces\\$id\"\n    $v = 0; if ($null -ne $State.ifaces[$id]) { $v = [int]$State.ifaces[$id] }\n    if (Test-Path $p) { Set-ItemProperty $p -Name NetbiosOptions -Value $v -Type DWord }\n  }\n}"
+    },
+    {
+      "id": "disable-llmnr",
+      "name": "Turn off LLMNR",
+      "category": "Network",
+      "risk": "safe",
+      "description": "Turns off legacy multicast name lookup, which attackers on public Wi-Fi can abuse.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\DNSClient",
+          "name": "EnableMulticast",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "disable-ndu",
+      "name": "Turn off Network Data Usage monitor",
+      "category": "Network",
+      "risk": "moderate",
+      "description": "Disables the driver that counts data use per app. The data usage page in Settings stops updating.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Ndu",
+          "name": "Start",
+          "type": "DWord",
+          "value": 4
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-upnp",
+      "name": "Turn off UPnP and SSDP discovery",
+      "category": "Network",
+      "risk": "moderate",
+      "description": "Stops your PC announcing itself and finding media devices on the network. Casting to some TVs may stop working.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "SSDPSRV",
+          "startup": "Disabled"
+        },
+        {
+          "name": "upnphost",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-media-sharing",
+      "name": "Turn off media network sharing",
+      "category": "Network",
+      "risk": "safe",
+      "description": "Disables Windows Media Player's library sharing service.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "WMPNetworkSvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-wcn",
+      "name": "Turn off Windows Connect Now",
+      "category": "Network",
+      "risk": "safe",
+      "description": "Disables WPS push-button Wi-Fi setup.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "wcncsvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-peer-networking",
+      "name": "Turn off peer networking services",
+      "category": "Network",
+      "risk": "safe",
+      "description": "Disables old peer-to-peer name resolution services almost nothing uses.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "PNRPsvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "p2psvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "p2pimsvc",
+          "startup": "Disabled"
+        },
+        {
+          "name": "PNRPAutoReg",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-wifi-direct",
+      "name": "Turn off Wi-Fi Direct services",
+      "category": "Network",
+      "risk": "moderate",
+      "description": "Disables Wi-Fi Direct discovery. Miracast wireless display and some printers stop working.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "WFDSConMgrSvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-ip-helper",
+      "name": "Turn off IP Helper",
+      "category": "Network",
+      "risk": "advanced",
+      "description": "Disables IPv6 transition and tunnel helpers. Some VPNs and Xbox networking need it.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "iphlpsvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-bits",
+      "name": "Turn off Background Intelligent Transfer (BITS)",
+      "category": "Network",
+      "risk": "advanced",
+      "description": "Disables the background download service. Windows Update, the Store and some apps cannot download updates.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "BITS",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-wlan",
+      "name": "Turn off Wi-Fi (WLAN AutoConfig)",
+      "category": "Network",
+      "risk": "advanced",
+      "description": "Disables the Wi-Fi service to stop periodic scanning. Only for desktop PCs on Ethernet; Wi-Fi stops working.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "WlanSvc",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "dns-cloudflare",
+      "name": "Set DNS to Cloudflare (1.1.1.1)",
+      "category": "Network",
+      "risk": "moderate",
+      "description": "Uses Cloudflare DNS on your connected network adapters. Pick only one DNS option. Undo goes back to your previous (usually automatic) DNS.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "$State.dns = @{}\nforeach ($a in Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up') {\n  $cur = Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ErrorAction SilentlyContinue\n  $isDhcp = (Get-ItemProperty \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\$($a.InterfaceGuid)\" -Name NameServer -ErrorAction SilentlyContinue).NameServer -in @($null, '')\n  $State.dns[[string]$a.ifIndex] = @{ Dhcp = $isDhcp; Servers = @($cur | ForEach-Object { $_.ServerAddresses } | Where-Object { $_ }) }\n  Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @('1.1.1.1','1.0.0.1','2606:4700:4700::1111','2606:4700:4700::1001') -ErrorAction Stop\n  Write-WwtLog \"  DNS set on $($a.Name)\"\n}\nClear-DnsClientCache",
+      "undo": "if ($State.dns) {\n  foreach ($k in @($State.dns.Keys)) {\n    $o = $State.dns[$k]\n    if ($o.Dhcp -or -not $o.Servers) { Set-DnsClientServerAddress -InterfaceIndex ([int]$k) -ResetServerAddresses -ErrorAction SilentlyContinue }\n    else { Set-DnsClientServerAddress -InterfaceIndex ([int]$k) -ServerAddresses @($o.Servers) -ErrorAction SilentlyContinue }\n  }\n}\nClear-DnsClientCache"
+    },
+    {
+      "id": "dns-google",
+      "name": "Set DNS to Google (8.8.8.8)",
+      "category": "Network",
+      "risk": "moderate",
+      "description": "Uses Google DNS on your connected network adapters. Pick only one DNS option. Undo goes back to your previous (usually automatic) DNS.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "$State.dns = @{}\nforeach ($a in Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up') {\n  $cur = Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ErrorAction SilentlyContinue\n  $isDhcp = (Get-ItemProperty \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\$($a.InterfaceGuid)\" -Name NameServer -ErrorAction SilentlyContinue).NameServer -in @($null, '')\n  $State.dns[[string]$a.ifIndex] = @{ Dhcp = $isDhcp; Servers = @($cur | ForEach-Object { $_.ServerAddresses } | Where-Object { $_ }) }\n  Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @('8.8.8.8','8.8.4.4','2001:4860:4860::8888','2001:4860:4860::8844') -ErrorAction Stop\n  Write-WwtLog \"  DNS set on $($a.Name)\"\n}\nClear-DnsClientCache",
+      "undo": "if ($State.dns) {\n  foreach ($k in @($State.dns.Keys)) {\n    $o = $State.dns[$k]\n    if ($o.Dhcp -or -not $o.Servers) { Set-DnsClientServerAddress -InterfaceIndex ([int]$k) -ResetServerAddresses -ErrorAction SilentlyContinue }\n    else { Set-DnsClientServerAddress -InterfaceIndex ([int]$k) -ServerAddresses @($o.Servers) -ErrorAction SilentlyContinue }\n  }\n}\nClear-DnsClientCache"
+    },
+    {
+      "id": "dns-quad9",
+      "name": "Set DNS to Quad9 (9.9.9.9)",
+      "category": "Network",
+      "risk": "moderate",
+      "description": "Uses Quad9 DNS on your connected network adapters. Pick only one DNS option. Undo goes back to your previous (usually automatic) DNS.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "$State.dns = @{}\nforeach ($a in Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object Status -eq 'Up') {\n  $cur = Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ErrorAction SilentlyContinue\n  $isDhcp = (Get-ItemProperty \"HKLM:\\SYSTEM\\CurrentControlSet\\Services\\Tcpip\\Parameters\\Interfaces\\$($a.InterfaceGuid)\" -Name NameServer -ErrorAction SilentlyContinue).NameServer -in @($null, '')\n  $State.dns[[string]$a.ifIndex] = @{ Dhcp = $isDhcp; Servers = @($cur | ForEach-Object { $_.ServerAddresses } | Where-Object { $_ }) }\n  Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses @('9.9.9.9','149.112.112.112','2620:fe::fe','2620:fe::9') -ErrorAction Stop\n  Write-WwtLog \"  DNS set on $($a.Name)\"\n}\nClear-DnsClientCache",
+      "undo": "if ($State.dns) {\n  foreach ($k in @($State.dns.Keys)) {\n    $o = $State.dns[$k]\n    if ($o.Dhcp -or -not $o.Servers) { Set-DnsClientServerAddress -InterfaceIndex ([int]$k) -ResetServerAddresses -ErrorAction SilentlyContinue }\n    else { Set-DnsClientServerAddress -InterfaceIndex ([int]$k) -ServerAddresses @($o.Servers) -ErrorAction SilentlyContinue }\n  }\n}\nClear-DnsClientCache"
+    },
+    {
+      "id": "update-notify-only",
+      "name": "Ask before downloading updates",
+      "category": "Windows Update",
+      "risk": "moderate",
+      "description": "Windows tells you when updates are available instead of downloading and installing them on its own. Remember to install them.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+          "name": "AUOptions",
+          "type": "DWord",
+          "value": 2
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\AU",
+          "name": "NoAutoUpdate",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "no-driver-updates",
+      "name": "Keep Windows Update from replacing drivers",
+      "category": "Windows Update",
+      "risk": "moderate",
+      "description": "Stops Windows Update installing drivers, so your GPU or other drivers aren't swapped for older ones. You update drivers yourself.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate",
+          "name": "ExcludeWUDriversInQualityUpdate",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\DriverSearching",
+          "name": "SearchOrderConfig",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-update-orchestrator",
+      "name": "Turn off the Update Orchestrator",
+      "category": "Windows Update",
+      "risk": "advanced",
+      "description": "Disables the service that schedules update scans and installs. Updates stop entirely, including security fixes.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\UsoSvc",
+          "name": "Start",
+          "type": "DWord",
+          "value": 4
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-update-medic",
+      "name": "Turn off Windows Update Medic",
+      "category": "Windows Update",
+      "risk": "advanced",
+      "description": "Disables the service that repairs Windows Update when it's turned off. Windows protects this service, so it may refuse.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Services\\WaaSMedicSvc",
+          "name": "Start",
+          "type": "DWord",
+          "value": 4
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "show-file-extensions",
+      "name": "Show file extensions",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Shows endings like .exe and .pdf in File Explorer, which makes disguised files easier to spot.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "HideFileExt",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "restartExplorer": true,
+      "recommended": true
+    },
+    {
+      "id": "show-hidden-files",
+      "name": "Show hidden files",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Shows hidden files and folders in File Explorer.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "Hidden",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "dark-mode",
+      "name": "Use dark mode",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Switches Windows and apps to the dark theme.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "AppsUseLightTheme",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+          "name": "SystemUsesLightTheme",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "end-task-taskbar",
+      "name": "Add End task to taskbar right-click",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Right-click an app on the taskbar to force-close it (Windows 11).",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced\\TaskbarDeveloperSettings",
+          "name": "TaskbarEndTask",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "classic-context-menu",
+      "name": "Use the classic right-click menu",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Brings back the full Windows 10 right-click menu on Windows 11, without 'Show more options'.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "apply": "reg.exe add 'HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\\InprocServer32' /f /ve | Out-Null\nif ($LASTEXITCODE -ne 0) { throw \"reg.exe failed ($LASTEXITCODE)\" }",
+      "undo": "reg.exe delete 'HKCU\\Software\\Classes\\CLSID\\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}' /f | Out-Null",
+      "restartExplorer": true
+    },
+    {
+      "id": "old-start-menu",
+      "name": "Use the previous Start menu layout",
+      "category": "Interface & Explorer",
+      "risk": "moderate",
+      "description": "Brings back the Start menu from before the 2025 redesign, on builds that still include it.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FeatureManagement\\Overrides\\8\\3036241548",
+          "name": "EnabledState",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "taskbar-left",
+      "name": "Align taskbar icons to the left",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Moves Windows 11 taskbar icons and Start to the left, like Windows 10.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "TaskbarAl",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "hide-task-view",
+      "name": "Hide the Task View button",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Removes Task View from the taskbar. Win+Tab still opens it.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "ShowTaskViewButton",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "hide-search-box",
+      "name": "Hide the taskbar search box",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Removes the search box from the taskbar. Press the Windows key and type to search.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Search",
+          "name": "SearchboxTaskbarMode",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "hide-home-gallery",
+      "name": "Hide Home and Gallery in File Explorer",
+      "category": "Interface & Explorer",
+      "risk": "moderate",
+      "description": "Removes Home and Gallery from the File Explorer sidebar and opens Explorer to This PC.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Classes\\CLSID\\{f874310e-b6b7-47dc-bc84-b9e6b38f5903}",
+          "name": "System.IsPinnedToNameSpaceTree",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Classes\\CLSID\\{e88865ea-0e1c-4e20-9aa6-edcd0212c87c}",
+          "name": "System.IsPinnedToNameSpaceTree",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "LaunchTo",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "hide-recent-files",
+      "name": "Hide recent files in Quick Access",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Stops File Explorer listing recently opened files and frequent folders.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "ShowRecent",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "ShowFrequent",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "disable-aero-shake",
+      "name": "Turn off shake to minimize",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Shaking a window no longer minimizes all the others.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "DisallowShaking",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "disable-snap",
+      "name": "Turn off window snapping",
+      "category": "Interface & Explorer",
+      "risk": "moderate",
+      "description": "Dragging a window to a screen edge no longer resizes it, and the snap layouts popup goes away.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Control Panel\\Desktop",
+          "name": "WindowArrangementActive",
+          "type": "String",
+          "value": "0"
+        }
+      ],
+      "signOut": true
+    },
+    {
+      "id": "disable-sticky-keys",
+      "name": "Turn off the Sticky Keys popup",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Pressing Shift five times (or holding keys) during games no longer pops up accessibility prompts.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Control Panel\\Accessibility\\StickyKeys",
+          "name": "Flags",
+          "type": "String",
+          "value": "506"
+        },
+        {
+          "path": "HKCU:\\Control Panel\\Accessibility\\ToggleKeys",
+          "name": "Flags",
+          "type": "String",
+          "value": "58"
+        },
+        {
+          "path": "HKCU:\\Control Panel\\Accessibility\\Keyboard Response",
+          "name": "Flags",
+          "type": "String",
+          "value": "122"
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "fast-keyboard-repeat",
+      "name": "Fastest keyboard repeat",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Shortest delay and fastest repeat rate when you hold a key down.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Control Panel\\Keyboard",
+          "name": "KeyboardDelay",
+          "type": "String",
+          "value": "0"
+        },
+        {
+          "path": "HKCU:\\Control Panel\\Keyboard",
+          "name": "KeyboardSpeed",
+          "type": "String",
+          "value": "31"
+        }
+      ],
+      "signOut": true
+    },
+    {
+      "id": "numlock-on",
+      "name": "Turn on Num Lock at startup",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Num Lock is on when you sign in.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Control Panel\\Keyboard",
+          "name": "InitialKeyboardIndicators",
+          "type": "String",
+          "value": "2"
+        }
+      ],
+      "signOut": true
+    },
+    {
+      "id": "battery-percentage",
+      "name": "Show battery percentage",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Shows the battery percentage next to the taskbar battery icon (Windows 11, laptops).",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced",
+          "name": "IsBatteryPercentageEnabled",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "scrollbars-visible",
+      "name": "Always show scrollbars",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Scrollbars stay visible instead of shrinking when you're not using them.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Control Panel\\Accessibility",
+          "name": "DynamicScrollbars",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-notifications",
+      "name": "Turn off notification popups",
+      "category": "Interface & Explorer",
+      "risk": "moderate",
+      "description": "Stops app notification banners. You can still open the notification list.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\PushNotifications",
+          "name": "ToastEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-notification-center",
+      "name": "Remove notification center and calendar flyout",
+      "category": "Interface & Explorer",
+      "risk": "advanced",
+      "description": "Removes the notification center and the clock's calendar flyout completely.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Policies\\Microsoft\\Windows\\Explorer",
+          "name": "DisableNotificationCenter",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "restartExplorer": true
+    },
+    {
+      "id": "disable-startup-sound",
+      "name": "Turn off the startup sound",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Windows no longer plays a sound when it starts.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Authentication\\LogonUI\\BootAnimation",
+          "name": "DisableStartupSound",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\EditionOverrides",
+          "name": "UserSetting_DisableStartupSound",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "disable-lock-screen",
+      "name": "Skip the lock screen",
+      "category": "Interface & Explorer",
+      "risk": "moderate",
+      "description": "Goes straight to the sign-in screen, skipping the picture and clock lock screen. Your password or PIN is still required.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization",
+          "name": "NoLockScreen",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "disable-logon-blur",
+      "name": "Turn off sign-in screen blur",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Shows the sign-in background sharp instead of blurred.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "DisableAcrylicBackgroundOnLogon",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "hide-settings-home",
+      "name": "Hide the Settings Home page",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Settings opens on System instead of the Home page with account and OneDrive promotions.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Policies\\Explorer",
+          "name": "SettingsPageVisibility",
+          "type": "String",
+          "value": "hide:home"
+        }
+      ]
+    },
+    {
+      "id": "verbose-bsod",
+      "name": "Show details on blue screens",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Blue screens show technical details instead of a sad face, which helps find the cause.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\CrashControl",
+          "name": "DisplayParameters",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\CrashControl",
+          "name": "DisableEmoticon",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "verbose-logon",
+      "name": "Show details during sign-in and shutdown",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Shows what Windows is doing ('Applying settings...') during startup and shutdown.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System",
+          "name": "VerboseStatus",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "long-paths",
+      "name": "Allow long file paths",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "Lets apps that support it use paths longer than 260 characters. Helps with deep project folders.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\FileSystem",
+          "name": "LongPathsEnabled",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "disable-autoplay",
+      "name": "Turn off AutoPlay",
+      "category": "Interface & Explorer",
+      "risk": "safe",
+      "description": "USB drives and discs no longer open or run anything automatically when plugged in.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\AutoplayHandlers",
+          "name": "DisableAutoplay",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "utc-clock",
+      "name": "Store the hardware clock in UTC",
+      "category": "Interface & Explorer",
+      "risk": "advanced",
+      "description": "Fixes the wrong clock when dual-booting with Linux. Don't use on PCs that only run Windows.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\TimeZoneInformation",
+          "name": "RealTimeIsUniversal",
+          "type": "QWord",
+          "value": 1
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "edge-debloat",
+      "name": "Trim Microsoft Edge",
+      "category": "Browsers",
+      "risk": "safe",
+      "description": "Turns off Edge's sidebar, shopping assistant, Rewards, first-run pages, recommendations and diagnostic data. Edge will say it is managed by your organization.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "HubsSidebarEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "EdgeShoppingAssistantEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "ShowMicrosoftRewards",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "HideFirstRunExperience",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "ShowRecommendationsEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "PersonalizationReportingEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "UserFeedbackAllowed",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "DiagnosticData",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "ConfigureDoNotTrack",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "AlternateErrorPagesEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "EdgeCollectionsEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "MicrosoftEdgeInsiderPromotionEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "WebWidgetAllowed",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "EdgeAssetDeliveryServiceEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "WalletDonationEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "DefaultBrowserSettingsCampaignEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\EdgeUpdate",
+          "name": "CreateDesktopShortcutDefault",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "edge-no-background",
+      "name": "Stop Edge running in the background",
+      "category": "Browsers",
+      "risk": "safe",
+      "description": "Turns off Edge startup boost and stops it staying in memory after you close it.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "StartupBoostEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge",
+          "name": "BackgroundModeEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "recommended": true
+    },
+    {
+      "id": "chrome-no-background",
+      "name": "Stop Chrome running in the background",
+      "category": "Browsers",
+      "risk": "safe",
+      "description": "Chrome closes fully when you close its last window. Chrome will say it is managed.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome",
+          "name": "BackgroundModeEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "chrome-no-reporting",
+      "name": "Turn off Chrome usage reporting",
+      "category": "Browsers",
+      "risk": "safe",
+      "description": "Stops Chrome sending usage statistics and crash reports. Chrome will say it is managed.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome",
+          "name": "MetricsReportingEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Google\\Chrome",
+          "name": "UrlKeyedAnonymizedDataCollectionEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "firefox-no-telemetry",
+      "name": "Turn off Firefox telemetry",
+      "category": "Browsers",
+      "risk": "safe",
+      "description": "Firefox policy that turns off telemetry and the default-browser agent.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Mozilla\\Firefox",
+          "name": "DisableTelemetry",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Mozilla\\Firefox",
+          "name": "DisableDefaultBrowserAgent",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "brave-debloat",
+      "name": "Trim Brave",
+      "category": "Browsers",
+      "risk": "safe",
+      "description": "Turns off Brave Rewards, Wallet, VPN, Leo AI, News, Talk and usage pings.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveRewardsDisabled",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveWalletDisabled",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveVPNDisabled",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveAIChatEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveStatsPingEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveNewsDisabled",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveTalkDisabled",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "BraveP3AEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "MetricsReportingEnabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\BraveSoftware\\Brave",
+          "name": "UrlKeyedAnonymizedDataCollectionEnabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-webview2-updates",
+      "name": "Turn off Edge and WebView2 auto-updates",
+      "category": "Browsers",
+      "risk": "advanced",
+      "description": "Stops Edge and WebView2 updating themselves. Many apps use WebView2, so you miss browser security fixes until you undo this.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\EdgeUpdate",
+          "name": "Update{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\EdgeUpdate",
+          "name": "UpdateDefault",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "services": [
+        {
+          "name": "edgeupdate",
+          "startup": "Disabled"
+        },
+        {
+          "name": "edgeupdatem",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-remote-assistance",
+      "name": "Turn off Remote Assistance and Remote Registry",
+      "category": "Security Trade-offs",
+      "risk": "safe",
+      "description": "Blocks Remote Assistance invitations and the Remote Registry service. Makes the PC harder to reach remotely.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Remote Assistance",
+          "name": "fAllowToGetHelp",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "services": [
+        {
+          "name": "RemoteRegistry",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-remote-desktop",
+      "name": "Turn off Remote Desktop services",
+      "category": "Security Trade-offs",
+      "risk": "moderate",
+      "description": "Disables the Remote Desktop host services. You can't connect to this PC with Remote Desktop.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "services": [
+        {
+          "name": "TermService",
+          "startup": "Disabled"
+        },
+        {
+          "name": "SessionEnv",
+          "startup": "Disabled"
+        },
+        {
+          "name": "UmRdpService",
+          "startup": "Disabled"
+        }
+      ]
+    },
+    {
+      "id": "disable-wpbt",
+      "name": "Block firmware-installed software (WPBT)",
+      "category": "Security Trade-offs",
+      "risk": "moderate",
+      "description": "Stops your motherboard's firmware from installing vendor software into Windows at boot (like ASUS Armoury Crate). Anti-theft software that uses it won't work.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager",
+          "name": "DisableWpbtExecution",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "block-razer-installs",
+      "name": "Block Razer software auto-install",
+      "category": "Security Trade-offs",
+      "risk": "moderate",
+      "description": "Stops Windows installing Razer Synapse when you plug in a Razer device, and stops driver co-installers. Hardware still works.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Device Installer",
+          "name": "DisableCoInstallers",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "apply": "$p = \"$env:SystemRoot\\Installer\\Razer\"\nif (Test-Path $p) { Remove-Item \"$p\\*\" -Recurse -Force -ErrorAction SilentlyContinue } else { New-Item -Path $p -ItemType Directory | Out-Null }\nicacls $p /deny '*S-1-1-0:(W)' | Out-Null",
+      "undo": "$p = \"$env:SystemRoot\\Installer\\Razer\"\nif (Test-Path $p) { icacls $p /remove:d '*S-1-1-0' | Out-Null }"
+    },
+    {
+      "id": "block-logitech-assistant",
+      "name": "Block Logitech Download Assistant",
+      "category": "Security Trade-offs",
+      "risk": "moderate",
+      "description": "Stops Windows Update reinstalling the Logitech Download Assistant popup with Logitech drivers.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "Stop-Process -Name logi_download_assistant -Force -ErrorAction SilentlyContinue\n$pf = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }\n$p = \"$pf\\LogiDownloadAssistant\"\nif (Test-Path $p) { Remove-Item \"$p\\*\" -Recurse -Force -ErrorAction SilentlyContinue } else { New-Item -Path $p -ItemType Directory | Out-Null }\nicacls $p /deny '*S-1-1-0:(W)' | Out-Null",
+      "undo": "$pf = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }\n$p = \"$pf\\LogiDownloadAssistant\"\nif (Test-Path $p) { icacls $p /remove:d '*S-1-1-0' | Out-Null }"
+    },
+    {
+      "id": "block-adobe-telemetry",
+      "name": "Block Adobe activation and telemetry servers",
+      "category": "Security Trade-offs",
+      "risk": "advanced",
+      "description": "Adds a community block list of Adobe servers to your hosts file. Can break Adobe sign-in and Creative Cloud features.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "$hosts = \"$env:SystemRoot\\System32\\drivers\\etc\\hosts\"\n$list = Invoke-RestMethod -Uri 'https://raw.githubusercontent.com/Ruddernation-Designs/Adobe-URL-Block-List/master/hosts' -UseBasicParsing -ErrorAction Stop\n$body = ($list -split \"`r?`n\") -join \"`r`n\"\nAdd-Content -Path $hosts -Value \"`r`n# >>> WhyWeTweakin Adobe block`r`n$body`r`n# <<< WhyWeTweakin Adobe block\" -ErrorAction Stop\nipconfig /flushdns | Out-Null",
+      "undo": "$hosts = \"$env:SystemRoot\\System32\\drivers\\etc\\hosts\"\n$text = Get-Content -Path $hosts -Raw\n$text = [regex]::Replace($text, '(?s)\\r?\\n# >>> WhyWeTweakin Adobe block.*?# <<< WhyWeTweakin Adobe block', '')\nSet-Content -Path $hosts -Value $text -NoNewline\nipconfig /flushdns | Out-Null"
+    },
+    {
+      "id": "allow-unsigned-rdp",
+      "name": "Turn off unsigned RDP file warnings",
+      "category": "Security Trade-offs",
+      "risk": "advanced",
+      "description": "Stops the warning when opening .rdp files that aren't signed. The warning protects against phishing RDP files.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows NT\\Terminal Services\\Client",
+          "name": "RedirectionWarningDialogVersion",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Terminal Server Client",
+          "name": "RdpLaunchConsentAccepted",
+          "type": "DWord",
+          "value": 1
+        }
+      ]
+    },
+    {
+      "id": "tame-defender-scans",
+      "name": "Lighten Defender scheduled scans",
+      "category": "Security Trade-offs",
+      "risk": "moderate",
+      "description": "Turns off the weekly scheduled Defender scan and caps scan CPU use at 10%. Real-time protection stays on.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "apply": "$p = Get-MpPreference -ErrorAction Stop\n$State.day = [int]$p.ScanScheduleDay; $State.cpu = [int]$p.ScanAvgCPULoadFactor\nSet-MpPreference -ScanScheduleDay 8 -ScanAvgCPULoadFactor 10 -ErrorAction Stop",
+      "undo": "$d = 0; $c = 50\nif ($null -ne $State.day) { $d = [int]$State.day }\nif ($null -ne $State.cpu) { $c = [int]$State.cpu }\nSet-MpPreference -ScanScheduleDay $d -ScanAvgCPULoadFactor $c -ErrorAction Stop"
+    },
+    {
+      "id": "disable-smartscreen",
+      "name": "Turn off SmartScreen",
+      "category": "Security Trade-offs",
+      "risk": "advanced",
+      "description": "Stops SmartScreen checking downloaded apps and websites. You lose a layer of protection against malware.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
+          "name": "EnableSmartScreen",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Explorer",
+          "name": "SmartScreenEnabled",
+          "type": "String",
+          "value": "Off"
+        }
+      ]
+    },
+    {
+      "id": "disable-vbs",
+      "name": "Turn off Memory Integrity (VBS/HVCI)",
+      "category": "Security Trade-offs",
+      "risk": "advanced",
+      "description": "Turns off virtualization-based security, which can raise game performance a few percent. Lowers protection against kernel malware; some anti-cheats (FACEIT, Vanguard) need it on.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard",
+          "name": "EnableVirtualizationBasedSecurity",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\DeviceGuard\\Scenarios\\HypervisorEnforcedCodeIntegrity",
+          "name": "Enabled",
+          "type": "DWord",
+          "value": 0
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-hypervisor",
+      "name": "Turn off the Hyper-V hypervisor",
+      "category": "Security Trade-offs",
+      "risk": "advanced",
+      "description": "Stops the hypervisor launching at boot. Breaks WSL2, Docker, Windows Sandbox and Memory Integrity; some anti-cheats need it.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "apply": "bcdedit /set hypervisorlaunchtype off | Out-Null\nif ($LASTEXITCODE -ne 0) { throw \"bcdedit failed ($LASTEXITCODE)\" }",
+      "undo": "bcdedit /set hypervisorlaunchtype auto | Out-Null",
+      "reboot": true
+    },
+    {
+      "id": "disable-cpu-mitigations",
+      "name": "Turn off Spectre and Meltdown protections",
+      "category": "Security Trade-offs",
+      "risk": "advanced",
+      "description": "Removes CPU vulnerability protections for a small speed gain on older CPUs. Lets malicious code read memory it shouldn't. Not recommended.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "FeatureSettingsOverride",
+          "type": "DWord",
+          "value": 3
+        },
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Memory Management",
+          "name": "FeatureSettingsOverrideMask",
+          "type": "DWord",
+          "value": 3
+        }
+      ],
+      "reboot": true
+    },
+    {
+      "id": "disable-bitlocker",
+      "name": "Turn off BitLocker on the system drive",
+      "category": "Security Trade-offs",
+      "risk": "advanced",
+      "description": "Decrypts drive C:. Slightly faster disk on some PCs, but anyone with the drive can read your files. Undo re-encrypts with the TPM.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "$v = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop\nif ($v.VolumeStatus -ne 'FullyDecrypted') { Disable-BitLocker -MountPoint $env:SystemDrive -ErrorAction Stop | Out-Null }",
+      "undo": "Enable-BitLocker -MountPoint $env:SystemDrive -TpmProtector -ErrorAction Stop | Out-Null"
+    },
+    {
+      "id": "onedrive-policy",
+      "name": "Block OneDrive sync",
+      "category": "App Removal",
+      "risk": "moderate",
+      "description": "Stops OneDrive syncing and hides it from File Explorer, without uninstalling it. Files already on your PC stay.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\OneDrive",
+          "name": "DisableFileSyncNGSC",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "signOut": true
+    },
+    {
+      "id": "remove-onedrive",
+      "name": "Uninstall OneDrive",
+      "category": "App Removal",
+      "risk": "advanced",
+      "description": "Uninstalls OneDrive and removes its leftovers. Your files in the OneDrive folder are protected while it runs. Undo reinstalls it with winget.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "apply": "$od = $env:OneDrive\nif ($od -and (Test-Path -LiteralPath $od)) { icacls $od /deny '*S-1-5-32-544:(D,DC)' | Out-Null }\ntry {\n  Get-Process OneDrive -ErrorAction SilentlyContinue | Stop-Process -Force\n  $setup = \"$env:SystemRoot\\System32\\OneDriveSetup.exe\"\n  if (-not (Test-Path $setup)) { $setup = \"$env:SystemRoot\\SysWOW64\\OneDriveSetup.exe\" }\n  if (Test-Path $setup) { Start-Process $setup -ArgumentList '/uninstall' -Wait }\n  else { winget uninstall --id Microsoft.OneDrive -e --silent --accept-source-agreements | Out-Null }\n  foreach ($p in \"$env:LOCALAPPDATA\\Microsoft\\OneDrive\", \"$env:ProgramData\\Microsoft OneDrive\") { if (Test-Path $p) { Remove-Item $p -Recurse -Force -ErrorAction SilentlyContinue } }\n} finally {\n  if ($od -and (Test-Path -LiteralPath $od)) { icacls $od /remove:d '*S-1-5-32-544' | Out-Null }\n}",
+      "undo": "winget install --id Microsoft.OneDrive -e --silent --accept-source-agreements --accept-package-agreements"
+    },
+    {
+      "id": "remove-edge",
+      "name": "Uninstall Microsoft Edge",
+      "category": "App Removal",
+      "risk": "advanced",
+      "description": "Uninstalls Edge using its own uninstaller. WebView2 stays, so apps that need it keep working. Some Windows links may open in another browser or not at all. Undo reinstalls it with winget.",
+      "source": [
+        "WinUtil",
+        "FrozenTweaks"
+      ],
+      "apply": "$dir = \"${env:ProgramFiles(x86)}\\Microsoft\\Edge\\Application\"\n$setup = Get-ChildItem -Path \"$dir\\*\\Installer\\setup.exe\" -ErrorAction SilentlyContinue | Select-Object -Last 1\nif (-not $setup) { Write-WwtLog '  Edge is not installed.'; return }\n$stub = \"$env:SystemRoot\\SystemApps\\Microsoft.MicrosoftEdge_8wekyb3d8bbwe\\MicrosoftEdge.exe\"\nNew-Item -Path $stub -ItemType File -Force | Out-Null\nStart-Process -FilePath $setup.FullName -ArgumentList '--uninstall --system-level --force-uninstall --delete-profile' -Wait",
+      "undo": "winget install --id Microsoft.Edge -e --silent --accept-source-agreements --accept-package-agreements"
+    },
+    {
+      "id": "remove-widgets",
+      "name": "Uninstall Widgets",
+      "category": "App Removal",
+      "risk": "advanced",
+      "description": "Removes the Widgets app and its web runtime completely. Undo reinstalls it from the Microsoft Store.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "Get-Process *Widget* -ErrorAction SilentlyContinue | Stop-Process -Force\nGet-AppxPackage -AllUsers MicrosoftWindows.Client.WebExperience | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue\nGet-AppxPackage -AllUsers Microsoft.WidgetsPlatformRuntime | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue",
+      "undo": "winget install --id 9MSSGKG348SP -s msstore --accept-source-agreements --accept-package-agreements",
+      "restartExplorer": true
+    },
+    {
+      "id": "remove-copilot-ai",
+      "name": "Uninstall Copilot and Windows AI components",
+      "category": "App Removal",
+      "risk": "advanced",
+      "description": "Removes the Copilot app and Windows AI packages, disables the Recall feature, and hides AI settings. Undo reinstalls Copilot only; other AI parts come back with Windows updates.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "Get-AppxPackage -AllUsers '*Copilot*' | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue\n$core = Get-AppxPackage -AllUsers MicrosoftWindows.Client.CoreAI -ErrorAction SilentlyContinue\nif ($core) {\n  $sid = ([System.Security.Principal.WindowsIdentity]::GetCurrent()).User.Value\n  New-Item \"HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Appx\\AppxAllUserStore\\EndOfLife\\$sid\\$($core.PackageFullName)\" -Force | Out-Null\n  $core | Remove-AppxPackage -ErrorAction SilentlyContinue\n}\nif (Get-Service WSAIFabricSvc -ErrorAction SilentlyContinue) { Set-Service WSAIFabricSvc -StartupType Disabled }\nif (Get-WindowsOptionalFeature -Online -FeatureName Recall -ErrorAction SilentlyContinue) { Disable-WindowsOptionalFeature -Online -FeatureName Recall -NoRestart | Out-Null }",
+      "undo": "winget install --id 9NHT9RB2F4HD -s msstore --accept-source-agreements --accept-package-agreements",
+      "reboot": true
+    },
+    {
+      "id": "delete-temp-files",
+      "name": "Delete temporary files",
+      "category": "Cleanup",
+      "risk": "safe",
+      "description": "Empties your user and Windows temp folders. Files in use are skipped. This is a one-time cleanup with nothing to undo.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "foreach ($p in \"$env:TEMP\\*\", \"$env:SystemRoot\\Temp\\*\") { Remove-Item -Path $p -Recurse -Force -ErrorAction SilentlyContinue }",
+      "action": true
+    },
+    {
+      "id": "disk-cleanup",
+      "name": "Deep disk cleanup",
+      "category": "Cleanup",
+      "risk": "moderate",
+      "description": "Runs Disk Cleanup and removes superseded Windows Update files. Frees space, but you can no longer uninstall the updates already installed. One-time, no undo.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "Start-Process cleanmgr.exe -ArgumentList \"/d $env:SystemDrive /VERYLOWDISK\" -Wait\nDism.exe /Online /Cleanup-Image /StartComponentCleanup /ResetBase | Out-Null",
+      "action": true
+    },
+    {
+      "id": "disable-storage-sense",
+      "name": "Turn off Storage Sense",
+      "category": "Cleanup",
+      "risk": "safe",
+      "description": "Stops Windows deleting temp files and old Downloads automatically.",
+      "source": [
+        "WinUtil"
+      ],
+      "registry": [
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\StorageSense\\Parameters\\StoragePolicy",
+          "name": "01",
+          "type": "DWord",
+          "value": 0
+        }
+      ]
+    },
+    {
+      "id": "disable-reserved-storage",
+      "name": "Turn off reserved storage",
+      "category": "Cleanup",
+      "risk": "moderate",
+      "description": "Frees the 7 GB Windows holds back for updates. Only for small drives; big updates may then fail if the disk is full.",
+      "source": [
+        "WinUtil"
+      ],
+      "apply": "DISM /Online /Set-ReservedStorageState /State:Disabled | Out-Null",
+      "undo": "DISM /Online /Set-ReservedStorageState /State:Enabled | Out-Null"
+    },
+    {
+      "id": "disable-scheduled-defrag",
+      "name": "Turn off scheduled optimization (defrag and TRIM)",
+      "category": "Cleanup",
+      "risk": "advanced",
+      "description": "Stops the weekly drive optimization and Storage Sense tasks. SSDs then never receive TRIM automatically, which slows them over time.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "tasks": [
+        "\\Microsoft\\Windows\\Defrag\\ScheduledDefrag",
+        "\\Microsoft\\Windows\\DiskFootprint\\StorageSense"
+      ]
+    }
+  ]
+}

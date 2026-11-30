@@ -1,0 +1,503 @@
+{
+  "version": 1,
+  "apps": [
+    {
+      "id": "Brave.Brave",
+      "name": "Brave",
+      "category": "Browsers",
+      "description": "Chromium browser with a built-in ad and tracker blocker."
+    },
+    {
+      "id": "Google.Chrome",
+      "name": "Google Chrome",
+      "category": "Browsers",
+      "description": "Google's browser."
+    },
+    {
+      "id": "Mozilla.Firefox",
+      "name": "Mozilla Firefox",
+      "category": "Browsers",
+      "description": "Open-source browser from Mozilla."
+    },
+    {
+      "id": "LibreWolf.LibreWolf",
+      "name": "LibreWolf",
+      "category": "Browsers",
+      "description": "Firefox build tuned for privacy, with telemetry removed."
+    },
+    {
+      "id": "Vivaldi.Vivaldi",
+      "name": "Vivaldi",
+      "category": "Browsers",
+      "description": "Highly customizable Chromium browser."
+    },
+    {
+      "id": "Zen-Team.Zen-Browser",
+      "name": "Zen Browser",
+      "category": "Browsers",
+      "description": "Firefox-based browser with vertical tabs."
+    },
+    {
+      "id": "TorProject.TorBrowser",
+      "name": "Tor Browser",
+      "category": "Browsers",
+      "description": "Browses through the Tor network for anonymity."
+    },
+    {
+      "id": "Discord.Discord",
+      "name": "Discord",
+      "category": "Communication",
+      "description": "Voice, video and text chat for communities and gaming."
+    },
+    {
+      "id": "Telegram.TelegramDesktop",
+      "name": "Telegram",
+      "category": "Communication",
+      "description": "Cloud-based messaging app."
+    },
+    {
+      "id": "OpenWhisperSystems.Signal",
+      "name": "Signal",
+      "category": "Communication",
+      "description": "End-to-end encrypted messaging."
+    },
+    {
+      "id": "SlackTechnologies.Slack",
+      "name": "Slack",
+      "category": "Communication",
+      "description": "Team chat for work."
+    },
+    {
+      "id": "Zoom.Zoom",
+      "name": "Zoom",
+      "category": "Communication",
+      "description": "Video meetings."
+    },
+    {
+      "id": "Mozilla.Thunderbird",
+      "name": "Thunderbird",
+      "category": "Communication",
+      "description": "Email, calendar and contacts client."
+    },
+    {
+      "id": "TeamSpeakSystems.TeamSpeakClient",
+      "name": "TeamSpeak 3",
+      "category": "Communication",
+      "description": "Low-latency voice chat for gaming."
+    },
+    {
+      "id": "Valve.Steam",
+      "name": "Steam",
+      "category": "Gaming",
+      "description": "Valve's game store and launcher."
+    },
+    {
+      "id": "EpicGames.EpicGamesLauncher",
+      "name": "Epic Games Launcher",
+      "category": "Gaming",
+      "description": "Epic's game store and launcher."
+    },
+    {
+      "id": "GOG.Galaxy",
+      "name": "GOG Galaxy",
+      "category": "Gaming",
+      "description": "GOG's launcher that can also link other stores."
+    },
+    {
+      "id": "ElectronicArts.EADesktop",
+      "name": "EA app",
+      "category": "Gaming",
+      "description": "Launcher for EA games."
+    },
+    {
+      "id": "Ubisoft.Connect",
+      "name": "Ubisoft Connect",
+      "category": "Gaming",
+      "description": "Launcher for Ubisoft games."
+    },
+    {
+      "id": "Blizzard.BattleNet",
+      "name": "Battle.net",
+      "category": "Gaming",
+      "description": "Launcher for Blizzard games."
+    },
+    {
+      "id": "Playnite.Playnite",
+      "name": "Playnite",
+      "category": "Gaming",
+      "description": "One library for games from every launcher."
+    },
+    {
+      "id": "PrismLauncher.PrismLauncher",
+      "name": "Prism Launcher",
+      "category": "Gaming",
+      "description": "Minecraft launcher with easy mod and instance management."
+    },
+    {
+      "id": "Guru3D.Afterburner",
+      "name": "MSI Afterburner",
+      "category": "Gaming",
+      "description": "GPU overclocking and in-game monitoring."
+    },
+    {
+      "id": "MoonlightGameStreamingProject.Moonlight",
+      "name": "Moonlight",
+      "category": "Gaming",
+      "description": "Streams games from your PC to other devices."
+    },
+    {
+      "id": "LizardByte.Sunshine",
+      "name": "Sunshine",
+      "category": "Gaming",
+      "description": "Self-hosted game streaming host for Moonlight."
+    },
+    {
+      "id": "VideoLAN.VLC",
+      "name": "VLC",
+      "category": "Media",
+      "description": "Plays almost any video or audio file."
+    },
+    {
+      "id": "shinchiro.mpv",
+      "name": "mpv",
+      "category": "Media",
+      "description": "Lightweight, keyboard-driven video player."
+    },
+    {
+      "id": "OBSProject.OBSStudio",
+      "name": "OBS Studio",
+      "category": "Media",
+      "description": "Screen recording and live streaming."
+    },
+    {
+      "id": "Audacity.Audacity",
+      "name": "Audacity",
+      "category": "Media",
+      "description": "Audio recording and editing."
+    },
+    {
+      "id": "HandBrake.HandBrake",
+      "name": "HandBrake",
+      "category": "Media",
+      "description": "Video converter and compressor."
+    },
+    {
+      "id": "Spotify.Spotify",
+      "name": "Spotify",
+      "category": "Media",
+      "description": "Music streaming."
+    },
+    {
+      "id": "PeterPawlowski.foobar2000",
+      "name": "foobar2000",
+      "category": "Media",
+      "description": "Light, customizable music player."
+    },
+    {
+      "id": "GIMP.GIMP.3",
+      "name": "GIMP",
+      "category": "Media",
+      "description": "Free image editor."
+    },
+    {
+      "id": "dotPDN.PaintDotNet",
+      "name": "Paint.NET",
+      "category": "Media",
+      "description": "Simple, fast image editor."
+    },
+    {
+      "id": "KDE.Krita",
+      "name": "Krita",
+      "category": "Media",
+      "description": "Digital painting and illustration."
+    },
+    {
+      "id": "BlenderFoundation.Blender",
+      "name": "Blender",
+      "category": "Media",
+      "description": "3D modelling, animation and rendering."
+    },
+    {
+      "id": "DuongDieuPhap.ImageGlass",
+      "name": "ImageGlass",
+      "category": "Media",
+      "description": "Fast image viewer."
+    },
+    {
+      "id": "ShareX.ShareX",
+      "name": "ShareX",
+      "category": "Media",
+      "description": "Screenshots, screen recordings and quick uploads."
+    },
+    {
+      "id": "TheDocumentFoundation.LibreOffice",
+      "name": "LibreOffice",
+      "category": "Productivity",
+      "description": "Free office suite (documents, spreadsheets, slides)."
+    },
+    {
+      "id": "ONLYOFFICE.DesktopEditors",
+      "name": "ONLYOFFICE",
+      "category": "Productivity",
+      "description": "Office suite with strong Microsoft Office compatibility."
+    },
+    {
+      "id": "Obsidian.Obsidian",
+      "name": "Obsidian",
+      "category": "Productivity",
+      "description": "Notes in plain Markdown files with linking."
+    },
+    {
+      "id": "Notion.Notion",
+      "name": "Notion",
+      "category": "Productivity",
+      "description": "Notes, docs and project boards."
+    },
+    {
+      "id": "Joplin.Joplin",
+      "name": "Joplin",
+      "category": "Productivity",
+      "description": "Open-source notes with sync."
+    },
+    {
+      "id": "SumatraPDF.SumatraPDF",
+      "name": "SumatraPDF",
+      "category": "Productivity",
+      "description": "Tiny, fast PDF and ebook reader."
+    },
+    {
+      "id": "Adobe.Acrobat.Reader.64-bit",
+      "name": "Adobe Acrobat Reader",
+      "category": "Productivity",
+      "description": "Adobe's PDF reader."
+    },
+    {
+      "id": "Bitwarden.Bitwarden",
+      "name": "Bitwarden",
+      "category": "Productivity",
+      "description": "Open-source password manager."
+    },
+    {
+      "id": "KeePassXCTeam.KeePassXC",
+      "name": "KeePassXC",
+      "category": "Productivity",
+      "description": "Offline password manager."
+    },
+    {
+      "id": "7zip.7zip",
+      "name": "7-Zip",
+      "category": "Utilities",
+      "description": "Opens and creates zip, 7z, rar and more."
+    },
+    {
+      "id": "M2Team.NanaZip",
+      "name": "NanaZip",
+      "category": "Utilities",
+      "description": "7-Zip with Windows 11 right-click menu support."
+    },
+    {
+      "id": "voidtools.Everything",
+      "name": "Everything",
+      "category": "Utilities",
+      "description": "Finds any file by name instantly."
+    },
+    {
+      "id": "Microsoft.PowerToys",
+      "name": "PowerToys",
+      "category": "Utilities",
+      "description": "Microsoft's power-user tools (FancyZones, PowerRename, Run)."
+    },
+    {
+      "id": "Microsoft.WindowsTerminal",
+      "name": "Windows Terminal",
+      "category": "Utilities",
+      "description": "Modern tabbed terminal."
+    },
+    {
+      "id": "Notepad++.Notepad++",
+      "name": "Notepad++",
+      "category": "Utilities",
+      "description": "Fast text and code editor."
+    },
+    {
+      "id": "AntibodySoftware.WizTree",
+      "name": "WizTree",
+      "category": "Utilities",
+      "description": "Shows what is using your disk space, fast."
+    },
+    {
+      "id": "JAMSoftware.TreeSize.Free",
+      "name": "TreeSize Free",
+      "category": "Utilities",
+      "description": "Disk space usage by folder."
+    },
+    {
+      "id": "Klocman.BulkCrapUninstaller",
+      "name": "Bulk Crap Uninstaller",
+      "category": "Utilities",
+      "description": "Removes many programs at once, including leftovers."
+    },
+    {
+      "id": "RevoUninstaller.RevoUninstaller",
+      "name": "Revo Uninstaller",
+      "category": "Utilities",
+      "description": "Uninstaller that cleans up leftovers."
+    },
+    {
+      "id": "Devolutions.UniGetUI",
+      "name": "UniGetUI",
+      "category": "Utilities",
+      "description": "Graphical app store for winget, Scoop and Chocolatey."
+    },
+    {
+      "id": "Rufus.Rufus",
+      "name": "Rufus",
+      "category": "Utilities",
+      "description": "Makes bootable USB drives."
+    },
+    {
+      "id": "Ventoy.Ventoy",
+      "name": "Ventoy",
+      "category": "Utilities",
+      "description": "Boot many ISO files from one USB drive."
+    },
+    {
+      "id": "qBittorrent.qBittorrent",
+      "name": "qBittorrent",
+      "category": "Utilities",
+      "description": "Ad-free torrent client."
+    },
+    {
+      "id": "LocalSend.LocalSend",
+      "name": "LocalSend",
+      "category": "Utilities",
+      "description": "Send files to nearby devices without the cloud."
+    },
+    {
+      "id": "File-New-Project.EarTrumpet",
+      "name": "EarTrumpet",
+      "category": "Utilities",
+      "description": "Per-app volume control from the taskbar."
+    },
+    {
+      "id": "Microsoft.Sysinternals.Autoruns",
+      "name": "Autoruns",
+      "category": "Utilities",
+      "description": "Shows everything that starts with Windows."
+    },
+    {
+      "id": "Microsoft.Sysinternals.ProcessExplorer",
+      "name": "Process Explorer",
+      "category": "Utilities",
+      "description": "Advanced Task Manager replacement."
+    },
+    {
+      "id": "REALiX.HWiNFO",
+      "name": "HWiNFO",
+      "category": "System Info",
+      "description": "Detailed hardware info and sensor monitoring."
+    },
+    {
+      "id": "CPUID.CPU-Z",
+      "name": "CPU-Z",
+      "category": "System Info",
+      "description": "CPU, motherboard and memory details."
+    },
+    {
+      "id": "TechPowerUp.GPU-Z",
+      "name": "GPU-Z",
+      "category": "System Info",
+      "description": "Graphics card details and sensors."
+    },
+    {
+      "id": "CrystalDewWorld.CrystalDiskInfo",
+      "name": "CrystalDiskInfo",
+      "category": "System Info",
+      "description": "Drive health (SMART) monitoring."
+    },
+    {
+      "id": "CrystalDewWorld.CrystalDiskMark",
+      "name": "CrystalDiskMark",
+      "category": "System Info",
+      "description": "Drive speed benchmark."
+    },
+    {
+      "id": "Wagnardsoft.DisplayDriverUninstaller",
+      "name": "Display Driver Uninstaller",
+      "category": "System Info",
+      "description": "Fully removes GPU drivers before a clean install."
+    },
+    {
+      "id": "TechPowerUp.NVCleanstall",
+      "name": "NVCleanstall",
+      "category": "System Info",
+      "description": "Installs NVIDIA drivers without the extras."
+    },
+    {
+      "id": "Microsoft.VisualStudioCode",
+      "name": "Visual Studio Code",
+      "category": "Development",
+      "description": "Popular code editor."
+    },
+    {
+      "id": "Git.Git",
+      "name": "Git",
+      "category": "Development",
+      "description": "Version control."
+    },
+    {
+      "id": "GitHub.GitHubDesktop",
+      "name": "GitHub Desktop",
+      "category": "Development",
+      "description": "Git with a simple graphical interface."
+    },
+    {
+      "id": "Python.Python.3.13",
+      "name": "Python 3",
+      "category": "Development",
+      "description": "Python programming language."
+    },
+    {
+      "id": "OpenJS.NodeJS.LTS",
+      "name": "Node.js LTS",
+      "category": "Development",
+      "description": "JavaScript runtime (long-term support)."
+    },
+    {
+      "id": "Microsoft.PowerShell",
+      "name": "PowerShell 7",
+      "category": "Development",
+      "description": "Latest cross-platform PowerShell."
+    },
+    {
+      "id": "Docker.DockerDesktop",
+      "name": "Docker Desktop",
+      "category": "Development",
+      "description": "Run containers on Windows."
+    },
+    {
+      "id": "Microsoft.VCRedist.2015+.x64",
+      "name": "Visual C++ 2015-2022 (x64)",
+      "category": "Runtimes",
+      "description": "Runtime many games and apps need."
+    },
+    {
+      "id": "Microsoft.VCRedist.2015+.x86",
+      "name": "Visual C++ 2015-2022 (x86)",
+      "category": "Runtimes",
+      "description": "32-bit runtime many games and apps need."
+    },
+    {
+      "id": "Microsoft.DotNet.DesktopRuntime.8",
+      "name": ".NET Desktop Runtime 8",
+      "category": "Runtimes",
+      "description": "Runtime for .NET 8 desktop apps."
+    },
+    {
+      "id": "Microsoft.DirectX",
+      "name": "DirectX End-User Runtime",
+      "category": "Runtimes",
+      "description": "Legacy DirectX 9-11 files older games need."
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+# WhyWeTweakin
+
+A lightweight Windows 10/11 tweaks utility. One PowerShell script, no install.
+
+- **Tweaks**: 190 performance, privacy, gaming, network and interface tweaks, grouped by what they do and labelled Safe, Moderate or Advanced, each with a one-line explanation.
+- **Debloat**: remove built-in Store apps (Xbox, Clipchamp, News, Solitaire and so on), and reinstall them from the Store later.
+- **Install apps**: pick from about 80 common apps and install, update or uninstall them with winget.
+- **Startup apps**: see everything that starts when you sign in and turn entries off or on.
+- **Undo**: every tweak records the exact values it changes and puts them back on undo. There's also a one-click "Undo everything" and a restore point button.
+
+## Run it
+
+Open PowerShell **as administrator** and run:
+
+```powershell
+irm https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main/wwt.ps1 | iex
+```
+
+Or download the repo and run `wwt.ps1` (it asks for admin rights if needed):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\wwt.ps1
+```
+
+## Risk levels
+
+| Level | Meaning |
+|---|---|
+| **Safe** | Comfort and privacy settings. Nothing stops working, and undo puts it back exactly. |
+| **Moderate** | Turns off a feature some people use (search indexing, printing, Xbox, sleep options). Read the description first. |
+| **Advanced** | Can break hardware, updates, networking or security. Create a restore point and only use it if you know why you need it. |
+
+"Select recommended" ticks 36 safe tweaks that suit nearly everyone. The app asks before applying anything Advanced and offers a restore point before anything that isn't Safe.
+
+The full list, with descriptions and where each tweak came from, is in [docs/TWEAKS.md](docs/TWEAKS.md).
+
+## How undo works
+
+Before a tweak changes anything, WhyWeTweakin saves what was there: the registry value (or the fact it didn't exist), the service start type, whether a scheduled task was enabled, and the power plan index. Undo writes those saved values back, so you return to *your* previous setting, not a guessed Windows default.
+
+If two tweaks change the same value, undoing one leaves the value alone until the other is undone too. Script-based tweaks (for example the power plan or DNS ones) save what they need in the same way.
+
+Undo data and a log live in `%LOCALAPPDATA%\WhyWeTweakin`. The few one-time actions (deleting temp files, deep disk cleanup) are labelled "One-time" and have nothing to undo.
+
+## Command line
+
+```powershell
+.\wwt.ps1 -List                                  # show every tweak id
+.\wwt.ps1 -Preset recommended -RestorePoint      # apply the recommended set
+.\wwt.ps1 -Apply disable-telemetry,dark-mode     # apply specific tweaks
+.\wwt.ps1 -Undo dark-mode                        # undo specific tweaks
+.\wwt.ps1 -UndoAll                               # undo everything WhyWeTweakin applied
+```
+
+## Project layout
+
+| Path | What it is |
+|---|---|
+| `wwt.ps1` | The whole app: engine, window and command line. |
+| `config/tweaks.json` | Every tweak: category, risk, description, and the registry values, services, tasks, power settings or scripts it changes. |
+| `config/debloat.json` | Store apps the Debloat tab can remove, with their risk and Store ID for reinstalling. |
+| `config/apps.json` | Apps the Install tab offers, by winget ID. |
+| `tests/Invoke-Tests.ps1` | Applies and undoes real tweaks on a Windows machine and checks everything is restored. CI runs it on every pull request. |
+| `tools/check_config.py` | Validates the JSON files and regenerates `docs/TWEAKS.md`. |
+
+Adding a tweak usually means adding one JSON entry. Run `python3 tools/check_config.py` afterwards.
+
+## Notes
+
+- Requires Windows 10 or 11 and administrator rights. It runs in Windows PowerShell 5.1, which every Windows PC has; if you start it from PowerShell 7 it reopens itself in 5.1.
+- Tweaks that change your user settings (`HKCU`) apply to the account that runs the elevated window. If you elevate with a different admin account, run it while signed in as that account.
+- The app list uses winget. If the Install tab says winget is missing, install or update **App Installer** from the Microsoft Store.
+
+## Credits
+
+The tweak list was gathered from Chris Titus Tech's [WinUtil](https://github.com/ChrisTitusTech/winutil) (MIT licensed) and [FrozenTweaks](https://frozentweaks.com/tweaks), then deduplicated and re-sorted. WhyWeTweakin is an independent project and not affiliated with either.
