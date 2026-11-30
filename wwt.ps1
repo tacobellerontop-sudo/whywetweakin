@@ -55,7 +55,7 @@ param(
     [switch]$EngineOnly
 )
 
-$script:WwtVersion = '0.5.0'
+$script:WwtVersion = '0.6.0'
 # Release builds (tools/build.py) replace the next line with the config files, so the script works offline.
 $script:WwtEmbeddedConfig = $null
 $script:WwtRawBase = 'https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main'
