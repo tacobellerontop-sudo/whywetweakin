@@ -210,7 +210,7 @@ $bps = [powershell]::Create(); $bps.Runspace = $rs
 [void]$bps.AddScript('. $wwt -EngineOnly; Invoke-WwtGameBoostLoop -Sync $sync -Options $opts')
 $handle = $bps.BeginInvoke()
 Start-Sleep -Seconds 12
-Assert ($sync.BoostStatus -like 'Boosting notepad*') "game detected ($($sync.BoostStatus))"
+Assert ($sync.BoostStatus -like 'Boosting *' -and $sync.BoostDetail) "game detected ($($sync.BoostStatus))"
 Assert ([string](Get-Process -Id $game.Id).PriorityClass -eq 'High') 'game raised to High priority'
 Assert ([string](Get-Process -Id $burner.Id).PriorityClass -eq 'BelowNormal') 'busy background app lowered'
 $tmax = [uint32]0; $tmin = [uint32]0; $tcur = [uint32]0

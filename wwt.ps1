@@ -731,12 +731,15 @@ public static class WwtNative {
     $script:WwtBoostExclude = @(
         'System', 'Idle', 'Registry', 'smss', 'csrss', 'wininit', 'winlogon', 'services', 'lsass', 'svchost', 'dwm', 'explorer',
         'sihost', 'ctfmon', 'fontdrvhost', 'audiodg', 'MsMpEng', 'SecurityHealthService', 'SearchHost', 'StartMenuExperienceHost',
-        'ShellExperienceHost', 'TextInputHost', 'powershell', 'pwsh', 'conhost',
+        'ShellExperienceHost', 'TextInputHost', 'powershell', 'pwsh', 'conhost', 'ShellHost', 'LockApp', 'RuntimeBroker',
+        'ApplicationFrameHost', 'SystemSettings', 'dllhost', 'WmiPrvSE', 'taskhostw', 'WhyWeTweakin',
         'Discord', 'TeamSpeak', 'ts3client_win64', 'Mumble', 'Guilded', 'Zoom', 'ms-teams', 'Teams', 'Spotify', 'foobar2000',
         'MusicBee', 'AIMP', 'vlc', 'TIDAL', 'AppleMusic', 'obs64', 'obs32', 'Medal', 'ShareX', 'nvcontainer', 'NVIDIA Share',
         'NVIDIA Overlay', 'nvsphelper64', 'RadeonSoftware', 'AMDRSServ', 'RTSS', 'RTSSHooksLoader64', 'MSIAfterburner',
         'steam', 'steamwebhelper', 'EpicGamesLauncher', 'EpicWebHelper', 'Battle.net', 'EADesktop', 'upc', 'GalaxyClient',
-        'RiotClientServices', 'EasyAntiCheat', 'EasyAntiCheat_EOS', 'BEService', 'BEService_x64', 'vgc', 'vgtray', 'FACEIT',
+        'RiotClientServices', 'RiotClientUx', 'RiotClientUxRender', 'RiotClientCrashHandler', 'Riot Client', 'LeagueClient',
+        'LeagueClientUx', 'LeagueClientUxRender', 'EpicOnlineServicesHost', 'EpicOnlineServicesUserHelper', 'Origin', 'EABackgroundService',
+        'UbisoftConnect', 'UplayWebCore', 'Agent', 'XboxPcApp', 'GameBar', 'gamingservices', 'EasyAntiCheat', 'EasyAntiCheat_EOS', 'BEService', 'BEService_x64', 'vgc', 'vgtray', 'FACEIT',
         'faceitservice', 'mhyprot', 'GameGuard', 'xigncode', 'EAAntiCheat.GameServiceLauncher'
     )
     $script:WwtBoostSkipNames = 'crash|report|launcher|setup|unins|redist|helper|update|install|anticheat|BEService|cefprocess|webhelper|overlay|server'
@@ -780,10 +783,13 @@ public static class WwtNative {
         foreach ($p in Get-Process) {
             if ($p.Id -eq $PID -or $p.SessionId -ne $mySession) { continue }
             $isGame = $custom -contains $p.ProcessName
-            if (-not $isGame -and $p.ProcessName -notmatch $script:WwtBoostSkipNames) {
+            if (-not $isGame -and $p.ProcessName -notmatch $script:WwtBoostSkipNames -and $script:WwtBoostExclude -notcontains $p.ProcessName) {
                 $path = $null
                 try { $path = $p.Path } catch { }
-                if ($path) { foreach ($f in $Folders) { if ($path.StartsWith($f, [StringComparison]::OrdinalIgnoreCase)) { $isGame = $true; break } } }
+                # Launchers live next to the games (Riot Client in Riot Games, and so on); they are never the game.
+                if ($path -and $path -notmatch '\\(Riot Client|Launcher|Battle\.net|EA Desktop|Ubisoft Game Launcher|GOG Galaxy|Steam)\\[^\\]*$') {
+                    foreach ($f in $Folders) { if ($path.StartsWith($f, [StringComparison]::OrdinalIgnoreCase)) { $isGame = $true; break } }
+                }
             }
             if ($isGame -and (-not $best -or $p.WorkingSet64 -gt $best.WorkingSet64)) { $best = $p }
         }
@@ -827,6 +833,39 @@ public static class WwtNative {
         return $false
     }
 
+    function Get-WwtGameTitle {
+        param($Game)
+        try {
+            $d = $Game.MainModule.FileVersionInfo
+            foreach ($t in @($d.FileDescription, $d.ProductName)) {
+                if ($t -and $t.Trim().Length -le 40 -and $t -notmatch 'Operating System|Shipping|Unreal|Win64|Launcher') { return $t.Trim() }
+            }
+        } catch { }
+        return $Game.ProcessName
+    }
+
+    function Set-WwtGamePriority {
+        param($Session, $Options)
+        if (-not $Options.GamePriority) { return }
+        try {
+            $old = [string]$Session.Process.PriorityClass
+            if (@('Normal', 'BelowNormal', 'Idle') -contains $old) { $Session.Process.PriorityClass = 'High'; $Session.PrevPriority = $old; Write-WwtLog '  Game priority set to High.' }
+        } catch { Write-WwtLog '  The game (or its anti-cheat) does not allow priority changes. Skipped.' }
+    }
+
+    # Some games start through a small bootstrap .exe and then launch the real game (VALORANT, many Unreal games).
+    # When a much bigger game process appears, move the boost over to it.
+    function Switch-WwtBoostGame {
+        param($Session, $Game, $Options)
+        if ($Session.PrevPriority -and (Test-WwtProcessAlive $Session.Process)) { try { $Session.Process.PriorityClass = $Session.PrevPriority } catch { } }
+        $Session.PrevPriority = $null
+        $Session.Process = $Game
+        $Session.Name = $Game.ProcessName
+        $Session.Title = Get-WwtGameTitle $Game
+        Write-WwtLog "Game Boost: now following $($Session.Title) ($($Session.Name))."
+        Set-WwtGamePriority -Session $Session -Options $Options
+    }
+
     function Start-WwtBoostSession {
         param($Game, $Options)
         $s = @{ Process = $Game; Name = $Game.ProcessName; Started = Get-Date; Lowered = @{}; PrevPriority = $null; PrevScheme = $null; Timer = $false; Dir = $null; Learn = [bool]$Options.Learn }
@@ -835,13 +874,9 @@ public static class WwtNative {
             $dir = (Split-Path -Parent $Game.Path).TrimEnd('\') + '\'
             if (-not $dir.StartsWith($env:SystemRoot, [StringComparison]::OrdinalIgnoreCase)) { $s.Dir = $dir }
         } catch { }
-        Write-WwtLog "Game Boost: $($s.Name) started."
-        if ($Options.GamePriority) {
-            try {
-                $old = [string]$Game.PriorityClass
-                if (@('Normal', 'BelowNormal', 'Idle') -contains $old) { $Game.PriorityClass = 'High'; $s.PrevPriority = $old; Write-WwtLog '  Game priority set to High.' }
-            } catch { Write-WwtLog '  The game (or its anti-cheat) does not allow priority changes. Skipped.' }
-        }
+        $s.Title = Get-WwtGameTitle $Game
+        Write-WwtLog "Game Boost: $($s.Title) ($($s.Name)) started."
+        Set-WwtGamePriority -Session $s -Options $Options
         if ($Options.PowerPlan) {
             $current = Get-WwtActivePowerScheme
             $list = powercfg /list | Out-String
@@ -895,7 +930,7 @@ public static class WwtNative {
         Write-WwtLog "Game Boost: $($Session.Name) closed after $mins min. Power plan, timer and $n app priorities put back." 'OK'
         $names = @($Session.Lowered.Values | ForEach-Object { $_.Name } | Select-Object -Unique)
         $history = @(Get-WwtBoostHistory)
-        $entry = [ordered]@{ game = $Session.Name; started = $Session.Started.ToString('s'); minutes = $mins; lowered = $names }
+        $entry = [ordered]@{ game = $Session.Title; started = $Session.Started.ToString('s'); minutes = $mins; lowered = $names }
         Write-WwtDataJson 'gameboost-history.json' (@($entry) + @($history | Select-Object -First 29))
         if ($Session.Learn -and $names.Count) {
             $learned = Get-WwtBoostLearned
@@ -944,12 +979,19 @@ public static class WwtNative {
                     $game = Find-WwtGame -Custom $Options.CustomGames -Folders $folders
                     if ($game) { $active = Start-WwtBoostSession -Game $game -Options $Options; $lastCpu = @{} }
                 }
+                elseif ($active) {
+                    $other = Find-WwtGame -Custom $Options.CustomGames -Folders $folders
+                    if ($other -and $other.Id -ne $active.Process.Id) {
+                        try { $active.Process.Refresh() } catch { }
+                        if ($other.WorkingSet64 -gt 2 * $active.Process.WorkingSet64) { Switch-WwtBoostGame -Session $active -Game $other -Options $Options }
+                    }
+                }
                 if ($active) {
                     if ($Options.LowerBackground) { Update-WwtBackgroundPriority -Session $active -LastCpu $lastCpu }
                     $mins = [int]((Get-Date) - $active.Started).TotalMinutes
-                    $Sync.BoostStatus = "Boosting $($active.Name): $mins min, $($active.Lowered.Count) background apps lowered"
+                    $Sync.BoostStatus = "Boosting $($active.Title): $mins min, $($active.Lowered.Count) background apps lowered"
                     $Sync.BoostDetail = @{
-                        Game = $active.Name; Started = $active.Started; Power = [bool]$active.PrevScheme; Timer = $active.Timer
+                        Game = $active.Title; Started = $active.Started; Power = [bool]$active.PrevScheme; Timer = $active.Timer
                         Lowered = @($active.Lowered.Values | ForEach-Object { $_.Name } | Select-Object -Unique)
                     }
                 } else { $Sync.BoostDetail = $null }
