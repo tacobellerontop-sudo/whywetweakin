@@ -1310,6 +1310,24 @@ function Show-WwtGui {
         Update-WwtStartupList
         Start-WwtJob -Title 'Checking installed apps' -Work $script:AppxWork -Arguments @{ Mode = 'List' } -OnDone { param($r) Update-WwtBloatRows @($r) }
     })
+    if ($env:WWT_SCREENSHOT) {
+        # CI only: render each tab to a PNG instead of showing the window.
+        Update-WwtTweakStatus; Update-WwtTweakCount; Update-WwtStartupList
+        foreach ($row in @($script:TweakRows.Values)) { $row.Check.IsChecked = [bool]$row.Tweak.recommended }
+        $size = New-Object System.Windows.Size 1120, 760
+        for ($i = 0; $i -lt $ui.Tabs.Items.Count; $i++) {
+            $ui.Tabs.SelectedIndex = $i
+            $window.Dispatcher.Invoke([action] { }, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle)
+            $window.Measure($size); $window.Arrange((New-Object System.Windows.Rect $size)); $window.UpdateLayout()
+            $bmp = New-Object System.Windows.Media.Imaging.RenderTargetBitmap 1120, 760, 96, 96, ([System.Windows.Media.PixelFormats]::Pbgra32)
+            $bmp.Render($window.Content)
+            $enc = New-Object System.Windows.Media.Imaging.PngBitmapEncoder
+            $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($bmp))
+            $fs = [IO.File]::Create("$env:WWT_SCREENSHOT-$i.png"); $enc.Save($fs); $fs.Close()
+        }
+        $timer.Stop()
+        return
+    }
     $window.Add_Closing({
         param($s, $e)
         if ($script:Job) {
