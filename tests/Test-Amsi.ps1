@@ -38,7 +38,19 @@ for ($i = 0; $i -lt 24; $i++) {
     Start-Sleep -Seconds 5
 }
 Write-Host "AMSI test sample result: $probe (32768 or more means the scanner is working)"
-if ($probe -lt 32768) { Write-Host 'AMSI is not active on this machine; nothing to check.' -ForegroundColor Yellow; exit 0 }
+if ($probe -lt 32768) {
+    Write-Host 'AMSI is not active on this machine. Falling back to a Defender file scan.' -ForegroundColor Yellow
+    $mp = "$env:ProgramFiles\Windows Defender\MpCmdRun.exe"
+    $files = @($Path) + @($env:WWT_EXTRA_SCAN -split ';' | Where-Object { $_ })
+    $bad = 0
+    foreach ($f in $files) {
+        if (-not (Test-Path $f)) { continue }
+        $out = & $mp -Scan -ScanType 3 -File $f -DisableRemediation 2>&1 | Out-String
+        Write-Host "--- $f`n$out"
+        if ($out -match 'found \d+ threats' -and $out -notmatch 'found no threats') { $bad++ }
+    }
+    if ($bad) { exit 1 } else { exit 0 }
+}
 
 $flagged = 0
 function Test-Text { param([string]$Text, [string]$Name)

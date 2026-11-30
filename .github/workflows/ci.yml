@@ -35,7 +35,11 @@ jobs:
       - name: Antivirus (AMSI) scan
         shell: powershell
         continue-on-error: true
-        run: .\tests\Test-Amsi.ps1
+        run: |
+          Invoke-WebRequest https://github.com/${{ github.repository }}/releases/download/v0.2.0/WhyWeTweakin.ps1 -OutFile $env:RUNNER_TEMP\old-0.2.0.ps1 -UseBasicParsing
+          Invoke-WebRequest https://github.com/${{ github.repository }}/releases/download/v0.1.0/WhyWeTweakin.ps1 -OutFile $env:RUNNER_TEMP\old-0.1.0.ps1 -UseBasicParsing
+          $env:WWT_EXTRA_SCAN = "$env:RUNNER_TEMP\old-0.2.0.ps1;$env:RUNNER_TEMP\old-0.1.0.ps1"
+          .\tests\Test-Amsi.ps1
       - name: Check the .exe, built script and installer
         shell: powershell
         run: .\tests\Test-Release.ps1

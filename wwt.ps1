@@ -6,11 +6,8 @@
     Debloat Windows, apply performance and privacy tweaks (each with an undo),
     install apps with winget, and manage startup apps.
 
-    Run it from an elevated PowerShell window:
-        irm https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main/wwt.ps1 | iex
-
-    Or from a local copy:
-        powershell -ExecutionPolicy Bypass -File .\wwt.ps1
+    Install it with the command in README.md, or run a local copy from an elevated PowerShell window:
+        .\wwt.ps1
 
 .PARAMETER List
     Print every tweak (id, risk, category, name) and exit.
@@ -58,7 +55,7 @@ param(
     [switch]$EngineOnly
 )
 
-$script:WwtVersion = '0.2.0'
+$script:WwtVersion = '0.2.1'
 # Release builds (tools/build.py) replace the next line with the config files, so the script works offline.
 $script:WwtEmbeddedConfig = $null
 $script:WwtRawBase = 'https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main'
@@ -1992,7 +1989,22 @@ $script:UpdateWork = {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     try {
         $r = Invoke-RestMethod -Uri "https://api.github.com/repos/$($WwtArgs.Repo)/releases/latest" -Headers @{ 'User-Agent' = 'WhyWeTweakin'; Accept = 'application/vnd.github+json' } -TimeoutSec 15
-        @{ Tag = [string]$r.tag_name; Url = [string]$r.html_url }
+        $exe = @($r.assets | Where-Object { $_.name -eq 'WhyWeTweakin.exe' })[0]
+        @{ Tag = [string]$r.tag_name; Url = [string]$r.html_url; Download = [string]$exe.browser_download_url }
+    } catch { @{ Error = $_.Exception.Message } }
+}
+
+# Downloads the new WhyWeTweakin.exe next to the running one. The swap happens in the window after this returns.
+$script:UpdateDownloadWork = {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    try {
+        $target = "$($WwtArgs.Exe).download"
+        $wc = New-Object System.Net.WebClient
+        $wc.Headers.Add('User-Agent', 'WhyWeTweakin')
+        $wc.DownloadFile($WwtArgs.Url, $target)
+        $bytes = [IO.File]::ReadAllBytes($target)
+        if ($bytes.Length -lt 1024 -or $bytes[0] -ne 0x4D -or $bytes[1] -ne 0x5A) { throw 'The download is not a Windows program.' }
+        @{ File = $target }
     } catch { @{ Error = $_.Exception.Message } }
 }
 
@@ -2005,11 +2017,8 @@ $script:SignInTaskPath = '\WhyWeTweakin\'
 $script:SignInTaskName = 'Open at sign-in'
 
 function Get-WwtLaunchCommand {
-    # How to start this copy of WhyWeTweakin again: the .exe if we came from it, else this script file.
+    # Only the installed app (WhyWeTweakin.exe) can open at sign-in.
     if ($env:WWT_APP_EXE -and (Test-Path -LiteralPath $env:WWT_APP_EXE)) { return @{ Exe = $env:WWT_APP_EXE; Args = '-Minimized' } }
-    if ($PSCommandPath -and (Test-Path -LiteralPath $PSCommandPath)) {
-        return @{ Exe = (Join-Path $PSHOME 'powershell.exe'); Args = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -STA -File `"$PSCommandPath`" -Minimized" }
-    }
     return $null
 }
 
@@ -2763,15 +2772,40 @@ function Show-WwtGui {
     $ui.UpdateNotesBtn.Add_Click({ if ($script:UpdateInfo.Url) { Start-Process $script:UpdateInfo.Url } })
     $ui.UpdateNowBtn.Add_Click({
         $tag = $script:UpdateInfo.Tag
-        $msg = "Update to WhyWeTweakin $($tag)?`n`nWhyWeTweakin will close, install the new version with the official install command, and open again. Your applied tweaks and undo data are kept."
+        $exe = $env:WWT_APP_EXE
+        if (-not $exe -or -not (Test-Path -LiteralPath $exe) -or -not $script:UpdateInfo.Download) {
+            # Running the script directly: point to the download instead.
+            if ($script:UpdateInfo.Url) { Start-Process $script:UpdateInfo.Url }
+            return
+        }
+        $msg = "Update to WhyWeTweakin $($tag)?`n`nWhyWeTweakin downloads the new version from its GitHub releases, closes, and opens again. Your applied tweaks and undo data are kept."
         if ([System.Windows.MessageBox]::Show($msg, 'WhyWeTweakin', 'YesNo', 'Question') -ne 'Yes') { return }
         if ($script:Job) { [void][System.Windows.MessageBox]::Show('Please wait for the current task to finish first.', 'WhyWeTweakin'); return }
-        $cmd = "Write-Host 'Updating WhyWeTweakin...' -ForegroundColor Cyan; Start-Sleep -Seconds 2; irm '$script:WwtRawBase/install.ps1' | iex; Start-Sleep -Seconds 3"
-        try {
-            Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$cmd`""
-            Write-WwtLog "Updating to $tag."
-            $script:ui.Window.Close()
-        } catch { [void][System.Windows.MessageBox]::Show("Could not start the update: $($_.Exception.Message)", 'WhyWeTweakin') }
+        $script:ui.UpdateNowBtn.IsEnabled = $false
+        $script:ui.UpdateText.Text = "Downloading WhyWeTweakin $tag..."
+        Start-WwtBackground -Work $script:UpdateDownloadWork -Arguments @{ Url = $script:UpdateInfo.Download; Exe = $exe } -OnDone {
+            param($r)
+            $r = @($r)[0]
+            $u = $script:ui
+            $exe = $env:WWT_APP_EXE
+            try {
+                if (-not $r -or $r.Error) { throw $r.Error }
+                # A running .exe can't be overwritten, but it can be renamed out of the way.
+                $old = "$exe.old"
+                if (Test-Path -LiteralPath $old) { Remove-Item -LiteralPath $old -Force -ErrorAction SilentlyContinue }
+                Move-Item -LiteralPath $exe -Destination $old -Force
+                try { Move-Item -LiteralPath $r.File -Destination $exe -Force } catch { Move-Item -LiteralPath $old -Destination $exe -Force; throw }
+                $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WhyWeTweakin'
+                if (Test-Path $key) { Set-ItemProperty -Path $key -Name DisplayVersion -Value ($script:UpdateInfo.Tag.TrimStart('v')) -ErrorAction SilentlyContinue }
+                Write-WwtLog "Updated to $($script:UpdateInfo.Tag). Restarting." 'OK'
+                Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe)
+                $u.Window.Close()
+            } catch {
+                $u.UpdateNowBtn.IsEnabled = $true
+                $u.UpdateText.Text = "The update didn't finish: $($_.Exception.Message)"
+                Remove-Item -LiteralPath "$exe.download" -Force -ErrorAction SilentlyContinue
+            }
+        }
     })
 
     # ------------------------------------------------------------ first load
@@ -2783,6 +2817,7 @@ function Show-WwtGui {
     Update-WwtBoostView
 
     $window.Add_ContentRendered({
+        if ($env:WWT_APP_EXE) { Remove-Item -LiteralPath "$($env:WWT_APP_EXE).old" -Force -ErrorAction SilentlyContinue }
         Write-WwtLog "WhyWeTweakin $script:WwtVersion ready. $($script:AllTweaks.Count) tweaks loaded."
         Update-WwtTweakStatus
         Update-WwtTweakCount
