@@ -60,7 +60,11 @@ try {
     $used = [regex]::Matches($text, '\$ui\.([A-Za-z]+)') | ForEach-Object { $_.Groups[1].Value } | Select-Object -Unique
     $unknown = @($used | Where-Object { $names -notcontains $_ -and $_ -ne 'Window' })
     Assert ($unknown.Count -eq 0) "every `$ui.<name> in the script exists in the XAML ($($unknown -join ', '))"
-} catch { Assert $false "XAML loads: $($_.Exception.Message)" }
+} catch {
+    $ex = $_.Exception; $chain = @()
+    while ($ex) { $chain += $ex.Message; $ex = $ex.InnerException }
+    Assert $false "XAML loads: $($chain -join ' -> ')"
+}
 
 # -------------------------------------------------------------------- engine round trip
 Write-Host 'Apply and undo round trip' -ForegroundColor Cyan
