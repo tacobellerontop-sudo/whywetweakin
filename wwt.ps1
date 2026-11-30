@@ -1225,7 +1225,7 @@ $script:WwtXaml = @'
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Background" Value="#111111"/>
       <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Foreground" Value="White"/>
+      <Setter Property="Foreground" Value="#FEFEFE"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
@@ -1243,7 +1243,7 @@ $script:WwtXaml = @'
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentGradient}"/>
                 <Setter TargetName="Track" Property="BorderBrush" Value="Transparent"/>
-                <Setter TargetName="Knob" Property="Fill" Value="White"/>
+                <Setter TargetName="Knob" Property="Fill" Value="#FEFEFE"/>
                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
                 <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0"/>
               </Trigger>
@@ -1272,7 +1272,7 @@ $script:WwtXaml = @'
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
               <Border x:Name="Box" Width="18" Height="18" CornerRadius="5" BorderThickness="1.5" BorderBrush="#B5B5B0"
                       Background="Transparent" VerticalAlignment="Top" Margin="0,1,0,0">
-                <Path x:Name="Mark" Data="M 3 7.5 L 6.2 10.7 L 12 4.6" Stroke="White" StrokeThickness="2"
+                <Path x:Name="Mark" Data="M 3 7.5 L 6.2 10.7 L 12 4.6" Stroke="#FEFEFE" StrokeThickness="2"
                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
               </Border>
               <ContentPresenter Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Top"/>
@@ -1309,8 +1309,8 @@ $script:WwtXaml = @'
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bg" Property="Background" Value="#EDEDEA"/></Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Bg" Property="Background" Value="#111111"/>
-                <Setter TargetName="Icon" Property="Foreground" Value="#FFFFFF"/>
-                <Setter TargetName="Label" Property="Foreground" Value="#FFFFFF"/>
+                <Setter TargetName="Icon" Property="Foreground" Value="#FEFEFE"/>
+                <Setter TargetName="Label" Property="Foreground" Value="#FEFEFE"/>
                 <Setter TargetName="Label" Property="FontWeight" Value="SemiBold"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -1333,7 +1333,7 @@ $script:WwtXaml = @'
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="C" Property="Background" Value="#111111"/>
                 <Setter TargetName="C" Property="BorderBrush" Value="#111111"/>
-                <Setter TargetName="T" Property="Foreground" Value="#FFFFFF"/>
+                <Setter TargetName="T" Property="Foreground" Value="#FEFEFE"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -1524,12 +1524,12 @@ $script:WwtXaml = @'
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,18,0,26">
           <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentGradient}">
             <Canvas Width="22" Height="18">
-              <Rectangle Canvas.Top="1" Width="22" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#66FFFFFF"/>
-              <Rectangle Canvas.Top="1" Width="14" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="White"/>
-              <Rectangle Canvas.Top="8" Width="22" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#66FFFFFF"/>
-              <Rectangle Canvas.Top="8" Width="6" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="White"/>
-              <Rectangle Canvas.Top="15" Width="22" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#66FFFFFF"/>
-              <Rectangle Canvas.Top="15" Width="11" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="White"/>
+              <Rectangle Canvas.Top="1" Width="22" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#66FEFEFE"/>
+              <Rectangle Canvas.Top="1" Width="14" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#FEFEFE"/>
+              <Rectangle Canvas.Top="8" Width="22" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#66FEFEFE"/>
+              <Rectangle Canvas.Top="8" Width="6" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#FEFEFE"/>
+              <Rectangle Canvas.Top="15" Width="22" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#66FEFEFE"/>
+              <Rectangle Canvas.Top="15" Width="11" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#FEFEFE"/>
             </Canvas>
           </Border>
           <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
@@ -1577,7 +1577,7 @@ $script:WwtXaml = @'
         <Border DockPanel.Dock="Right" Name="BusyPill" Visibility="Collapsed" CornerRadius="14" Background="#111111" Padding="12,5" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal">
             <Ellipse Width="8" Height="8" Fill="#22C55E" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <TextBlock Name="BusyText" Foreground="#FFFFFF"/>
+            <TextBlock Name="BusyText" Foreground="#FEFEFE"/>
           </StackPanel>
         </Border>
         <StackPanel>
@@ -1793,7 +1793,7 @@ $script:WwtXaml = @'
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <Border Name="BoostBadge" Width="56" Height="56" CornerRadius="28" Background="#EDEDEA" VerticalAlignment="Center">
-                    <TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock Name="BoostBadgeIcon" Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                   <StackPanel Grid.Column="1" Margin="18,0,12,0" VerticalAlignment="Center">
                     <TextBlock Name="BoostStatus" Text="Off" FontSize="20" FontWeight="SemiBold"/>
@@ -1899,6 +1899,17 @@ $script:WwtXaml = @'
               </Border>
               <Border Style="{StaticResource Card}">
                 <StackPanel>
+                  <TextBlock Text="Appearance" Style="{StaticResource CardTitle}"/>
+                  <WrapPanel Margin="0,2,0,4">
+                    <RadioButton Name="ThemeSystem" Style="{StaticResource Chip}" GroupName="Theme" Content="Follow Windows"/>
+                    <RadioButton Name="ThemeLight" Style="{StaticResource Chip}" GroupName="Theme" Content="Light"/>
+                    <RadioButton Name="ThemeDark" Style="{StaticResource Chip}" GroupName="Theme" Content="Dark"/>
+                  </WrapPanel>
+                  <TextBlock Name="ThemeNote" Style="{StaticResource Label}" FontSize="12.5" TextWrapping="Wrap" Text="WhyWeTweakin reopens to switch the theme."/>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
                   <TextBlock Text="System tray" Style="{StaticResource CardTitle}"/>
                   <CheckBox Name="SettingTray" Margin="0,2,0,4"><TextBlock TextWrapping="Wrap" Text="Keep WhyWeTweakin in the system tray when I close or minimize the window. In the tray it pauses the live graphs and uses almost no CPU, and Game Boost keeps working. Right-click the tray icon to exit."/></CheckBox>
                 </StackPanel>
@@ -1942,7 +1953,40 @@ $script:WwtXaml = @'
 </Window>
 '@
 
-function New-WwtBrush { param([string]$Hex) return (New-Object System.Windows.Media.BrushConverter).ConvertFromString($Hex) }
+# Colour themes. The window is designed in light colours; dark mode swaps each colour for its partner here.
+# #FEFEFE marks text and icons drawn on the black accent, so they turn dark when the accent turns light.
+$script:WwtDarkColors = @{
+    '#111111' = '#F2F2EF'; '#FEFEFE' = '#111111'; '#FFFFFF' = '#1B1B1F'; '#E6FFFFFF' = '#E61B1B1F'; '#F0FFFFFF' = '#F01F1F24'
+    '#F3F3F0' = '#0F0F11'; '#D9D9D4' = '#2A2A2F'; '#6B6B66' = '#9C9C97'; '#9A9A95' = '#6E6E69'; '#3A3A37' = '#CFCFCA'; '#333333' = '#D0D0CB'
+    '#E2E2DE' = '#2C2C31'; '#EDEDEA' = '#2A2A2F'; '#ECECE8' = '#26262B'; '#E6E6E2' = '#2D2D32'; '#E4E4E0' = '#323237'
+    '#C8C8C3' = '#4A4A50'; '#B5B5B0' = '#5C5C62'; '#DADAD5' = '#36363C'; '#D5D5D0' = '#38383E'; '#D0D0CB' = '#3E3E44'
+    '#2E2E2B' = '#D6D6D1'; '#66FEFEFE' = '#66111111'; '#FFF3D6' = '#3A2E12'
+    '#DCF3E3' = '#14301F'; '#15803D' = '#4ADE80'; '#FBEFD3' = '#36290E'; '#A16207' = '#FBBF24'; '#FBE1DE' = '#3B1714'; '#B42318' = '#F87171'
+    '#16A34A' = '#22C55E'; '#2F6BFF' = '#6B95FF'; '#8B5CF6' = '#A78BFA'
+}
+$script:WwtDark = $false
+
+function Get-WwtSystemDark {
+    try { return ((Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' -Name AppsUseLightTheme -ErrorAction Stop).AppsUseLightTheme -eq 0) } catch { return $false }
+}
+
+function Set-WwtTheme {
+    # Theme is 'System' (follow Windows), 'Light' or 'Dark'. WWT_THEME overrides it (used by the tests).
+    param([string]$Theme)
+    if ($env:WWT_THEME) { $Theme = $env:WWT_THEME }
+    if ($Theme -eq 'Dark') { $script:WwtDark = $true }
+    elseif ($Theme -eq 'Light') { $script:WwtDark = $false }
+    else { $script:WwtDark = Get-WwtSystemDark }
+}
+
+function Convert-WwtThemeText {
+    param([string]$Text)
+    if (-not $script:WwtDark) { return $Text }
+    $map = $script:WwtDarkColors
+    return [regex]::Replace($Text, '#[0-9A-Fa-f]{6}(?:[0-9A-Fa-f]{2})?\b', { param($m) $k = $m.Value.ToUpperInvariant(); if ($map.ContainsKey($k)) { $map[$k] } else { $m.Value } })
+}
+
+function New-WwtBrush { param([string]$Hex) return (New-Object System.Windows.Media.BrushConverter).ConvertFromString((Convert-WwtThemeText $Hex)) }
 
 $script:RiskColors = @{ safe = '#DCF3E3'; moderate = '#FBEFD3'; advanced = '#FBE1DE' }
 $script:RiskText = @{ safe = '#15803D'; moderate = '#A16207'; advanced = '#B42318' }
@@ -2239,7 +2283,7 @@ $script:StatsWork = {
 
 # ---------------------------------------------------------------- app settings, updates, sign-in task
 function Get-WwtAppSettings {
-    $s = @{ CheckUpdates = $true; SkipVersion = ''; Tray = $true; TrayTipShown = $false }
+    $s = @{ CheckUpdates = $true; SkipVersion = ''; Tray = $true; TrayTipShown = $false; Theme = 'System' }
     $file = Join-Path (Get-WwtDataDir) 'settings.json'
     if (Test-Path -LiteralPath $file) {
         try { $saved = ConvertTo-WwtHashtable ([IO.File]::ReadAllText($file) | ConvertFrom-Json); foreach ($k in @($saved.Keys)) { $s[$k] = $saved[$k] } } catch { }
@@ -2285,7 +2329,9 @@ $script:SignInTaskPath = '\WhyWeTweakin\'
 $script:SignInTaskName = 'Open at sign-in'
 
 function Get-WwtLaunchCommand {
-    # Only the installed app (WhyWeTweakin.exe) can open at sign-in.
+    # Only the installed app (WhyWeTweakin.exe) can open at sign-in. Prefer the copy in Program Files,
+    # which only administrators can change, because the task runs it with administrator rights.
+    if ($env:WWT_PROTECTED_EXE -and (Test-Path -LiteralPath $env:WWT_PROTECTED_EXE)) { return @{ Exe = $env:WWT_PROTECTED_EXE; Args = '-Minimized' } }
     if ($env:WWT_APP_EXE -and (Test-Path -LiteralPath $env:WWT_APP_EXE)) { return @{ Exe = $env:WWT_APP_EXE; Args = '-Minimized' } }
     return $null
 }
@@ -2313,8 +2359,21 @@ function Set-WwtSignInTask {
     return $true
 }
 
+function Restart-WwtApp {
+    # Opens a fresh copy (already elevated, so there is no prompt) and closes this one.
+    if ($env:WWT_APP_EXE -and (Test-Path -LiteralPath $env:WWT_APP_EXE)) {
+        Start-Process -FilePath $env:WWT_APP_EXE -WorkingDirectory (Split-Path -Parent $env:WWT_APP_EXE)
+    } elseif ($PSCommandPath) {
+        Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-STA', '-File', "`"$PSCommandPath`"")
+    } else { return }
+    $script:ReallyExit = $true
+    $script:ui.Window.Close()
+}
+
 function Show-WwtGui {
-    [xml]$xml = $script:WwtXaml
+    $script:AppSettings = Get-WwtAppSettings
+    Set-WwtTheme $script:AppSettings.Theme
+    [xml]$xml = Convert-WwtThemeText $script:WwtXaml
     $window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xml))
     if ($env:WWT_APP_EXE -and (Test-Path -LiteralPath $env:WWT_APP_EXE)) {
         # Started from WhyWeTweakin.exe: use its icon for the window and taskbar.
@@ -2354,7 +2413,7 @@ function Show-WwtGui {
         try {
             $h = (New-Object System.Windows.Interop.WindowInteropHelper $script:ui.Window).Handle
             [void][WwtStats]::SetWindowAttribute($h, 33, 2)
-            [void][WwtStats]::SetWindowAttribute($h, 20, 1)
+            [void][WwtStats]::SetWindowAttribute($h, 20, [int]$script:WwtDark)
         } catch { }
     })
     $ui.VersionText.Text = "Version $script:WwtVersion"
@@ -2645,7 +2704,7 @@ function Show-WwtGui {
             $pills = @(New-WwtRiskPill $t.risk)
             if ($t.action) { $pills += New-WwtPill 'One-time' '#ECECE8' }
             if ($t.reboot) { $pills += New-WwtPill 'Restart' '#ECECE8' } elseif ($t.signOut) { $pills += New-WwtPill 'Sign out' '#ECECE8' }
-            if ($t.recommended) { $pills += New-WwtPill 'Recommended' '#111111' '#FFFFFF' }
+            if ($t.recommended) { $pills += New-WwtPill 'Recommended' '#111111' '#FEFEFE' }
             $row = New-WwtTweakRow -Title $t.name -Description $t.description -Pills $pills -Action:([bool]$t.action)
             $row.Border.ToolTip = "id: $($t.id)`nSource: $(@($t.source) -join ', ')`n$($risks.($t.risk))"
             $row.Tweak = $t
@@ -3011,6 +3070,7 @@ function Show-WwtGui {
             $u.QuickBoostBtn.Content = 'Turn off Game Boost'
             $u.BoostHero.BorderBrush = New-WwtBrush '#111111'
             $u.BoostBadge.Background = $u.Window.FindResource('AccentGradient')
+            $u.BoostBadgeIcon.Foreground = New-WwtBrush '#FEFEFE'
             if ($detail) { $u.HomeBoost.Text = 'Boosting' } else { $u.HomeBoost.Text = 'On' }
         } else {
             $u.BoostStatus.Text = 'Off'
@@ -3018,12 +3078,13 @@ function Show-WwtGui {
             $u.QuickBoostBtn.Content = 'Turn on Game Boost'
             $u.BoostHero.BorderBrush = New-WwtBrush '#E2E2DE'
             $u.BoostBadge.Background = New-WwtBrush '#EDEDEA'
+            $u.BoostBadgeIcon.Foreground = New-WwtBrush '#111111'
             $u.HomeBoost.Text = 'Off'
         }
         $p = $u.BoostNowPanel
         $p.Children.Clear()
         if ($detail) {
-            [void]$p.Children.Add((New-WwtText $detail.Game '#FFFFFF' 18 'SemiBold'))
+            [void]$p.Children.Add((New-WwtText $detail.Game '#111111' 18 'SemiBold'))
             $mins = [int]((Get-Date) - $detail.Started).TotalMinutes
             $sub = New-WwtText "Playing for $mins min" '#6B6B66' 13
             $sub.Margin = New-Object System.Windows.Thickness 0, 0, 0, 10
@@ -3068,9 +3129,23 @@ function Show-WwtGui {
     })
 
     # ------------------------------------------------------------ settings page and updates
-    $script:AppSettings = Get-WwtAppSettings
     $ui.SettingCheckUpdates.IsChecked = [bool]$script:AppSettings.CheckUpdates
     $ui.SettingCheckUpdates.Add_Click({ $script:AppSettings.CheckUpdates = [bool]$script:ui.SettingCheckUpdates.IsChecked; Save-WwtAppSettings $script:AppSettings })
+    switch ([string]$script:AppSettings.Theme) { 'Light' { $ui.ThemeLight.IsChecked = $true } 'Dark' { $ui.ThemeDark.IsChecked = $true } default { $ui.ThemeSystem.IsChecked = $true } }
+    $themeClick = {
+        param($sender, $e)
+        $want = @{ ThemeSystem = 'System'; ThemeLight = 'Light'; ThemeDark = 'Dark' }[$sender.Name]
+        $was = [string]$script:AppSettings.Theme
+        if (-not $was) { $was = 'System' }
+        if ($want -eq $was) { return }
+        $script:AppSettings.Theme = $want
+        Save-WwtAppSettings $script:AppSettings
+        $dark = $want -eq 'Dark' -or ($want -eq 'System' -and (Get-WwtSystemDark))
+        if ($dark -eq $script:WwtDark) { return }
+        if ($script:Job) { $script:ui.ThemeNote.Text = 'The new theme is used next time WhyWeTweakin opens.'; return }
+        Restart-WwtApp
+    }
+    foreach ($n in 'ThemeSystem', 'ThemeLight', 'ThemeDark') { $ui[$n].Add_Click($themeClick) }
     $ui.OpenDataBtn.Add_Click({ Start-Process explorer.exe -ArgumentList "`"$(Get-WwtDataDir)`"" })
     $ui.OpenRepoBtn.Add_Click({ Start-Process "https://github.com/$script:WwtRepo" })
     $ui.OpenTweakListBtn.Add_Click({ Start-Process "https://github.com/$script:WwtRepo/blob/main/docs/TWEAKS.md" })
@@ -3133,6 +3208,20 @@ function Show-WwtGui {
                 Move-Item -LiteralPath $exe -Destination $old -Force
                 try { Move-Item -LiteralPath $r.File -Destination $exe -Force } catch { Move-Item -LiteralPath $old -Destination $exe -Force; throw }
                 $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\WhyWeTweakin'
+                # Keep the other copy (Program Files, or the per-user install) on the same version.
+                $copies = @($env:WWT_PROTECTED_EXE)
+                $loc = (Get-ItemProperty $key -Name InstallLocation -ErrorAction SilentlyContinue).InstallLocation
+                if ($loc) { $copies += (Join-Path $loc 'WhyWeTweakin.exe') }
+                foreach ($c in $copies) {
+                    if (-not $c -or -not (Test-Path -LiteralPath $c) -or $c -eq $exe) { continue }
+                    try {
+                        Copy-Item -LiteralPath $exe -Destination "$c.new" -Force
+                        if (Test-Path -LiteralPath "$c.old") { Remove-Item -LiteralPath "$c.old" -Force -ErrorAction SilentlyContinue }
+                        Move-Item -LiteralPath $c -Destination "$c.old" -Force
+                        Move-Item -LiteralPath "$c.new" -Destination $c -Force
+                        Remove-Item -LiteralPath "$c.old" -Force -ErrorAction SilentlyContinue
+                    } catch { Write-WwtLog "Could not update $($c): $($_.Exception.Message)" 'WARN' }
+                }
                 if (Test-Path $key) { Set-ItemProperty -Path $key -Name DisplayVersion -Value ($script:UpdateInfo.Tag.TrimStart('v')) -ErrorAction SilentlyContinue }
                 Write-WwtLog "Updated to $($script:UpdateInfo.Tag). Restarting." 'OK'
                 Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe)

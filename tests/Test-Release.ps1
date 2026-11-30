@@ -39,6 +39,19 @@ $shots = @(Get-ChildItem "$env:WWT_SCREENSHOT-*.png" -ErrorAction SilentlyContin
 Assert ($shots.Count -ge 5) "exe opened the window ($($shots.Count) tabs rendered)"
 Remove-Item Env:\WWT_SCREENSHOT
 
+Write-Host 'Open without the admin prompt' -ForegroundColor Cyan
+$protected = Join-Path $env:ProgramFiles 'WhyWeTweakin\WhyWeTweakin.exe'
+Assert (Test-Path $protected) 'elevated start copied the exe to Program Files'
+Assert ((Get-FileHash $protected).Hash -eq (Get-FileHash $exe).Hash) 'the Program Files copy matches'
+$task = Get-ScheduledTask -TaskPath '\WhyWeTweakin\' -TaskName 'Open' -ErrorAction SilentlyContinue
+Assert ([bool]$task) 'scheduled task \WhyWeTweakin\Open registered'
+if ($task) {
+    Assert ($task.Principal.RunLevel -eq 'Highest') 'the task runs with highest privileges'
+    Assert ($task.Actions[0].Execute -eq $protected) 'the task starts the Program Files copy'
+    $acl = (Get-Acl (Split-Path -Parent $protected)).Access | Where-Object { $_.IdentityReference -match 'Users$|Authenticated Users' -and $_.FileSystemRights -match 'Write|Modify|FullControl' -and $_.AccessControlType -eq 'Allow' }
+    Assert (-not $acl) 'ordinary users cannot change the Program Files copy'
+}
+
 Write-Host 'Start in the system tray' -ForegroundColor Cyan
 $env:WWT_EXIT_AFTER = '15'
 $p = Start-Process -FilePath $exe -ArgumentList '-Minimized' -Wait -PassThru
@@ -74,6 +87,8 @@ Start-Sleep -Seconds 3
 Assert (-not (Test-Path $env:WWT_INSTALL_DIR)) 'uninstall removes the app folder'
 Assert (-not (Test-Path $startLnk) -and -not (Test-Path $deskLnk)) 'uninstall removes the shortcuts'
 Assert (-not (Test-Path $key)) 'uninstall removes the Settings > Apps entry'
+Assert (-not (Test-Path (Split-Path -Parent $protected))) 'uninstall removes the Program Files copy'
+Assert (-not (Get-ScheduledTask -TaskPath '\WhyWeTweakin\' -ErrorAction SilentlyContinue)) 'uninstall removes the scheduled tasks'
 
 Remove-Item Env:\WWT_INSTALL_FROM, Env:\WWT_INSTALL_DIR, Env:\WWT_INSTALL_NOLAUNCH, Env:\WWT_DATA
 Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue

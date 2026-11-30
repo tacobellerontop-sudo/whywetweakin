@@ -57,7 +57,7 @@ if csc.exists():
     launcher = ROOT / "tools" / "launcher"
     subprocess.run([str(csc), "/nologo", "/target:winexe", "/optimize+", f"/out:{exe}",
                     f"/win32icon:{ROOT / 'assets' / 'wwt.ico'}", f"/win32manifest:{launcher / 'app.manifest'}",
-                    f"/resource:{ps1},WhyWeTweakin.ps1", "/reference:System.Windows.Forms.dll",
+                    f"/resource:{ps1},WhyWeTweakin.ps1", "/reference:System.Windows.Forms.dll", "/reference:System.Management.dll",
                     str(launcher / "Launcher.cs"), str(info)], check=True)
     info.unlink()
 elif "--tag" in sys.argv or "--require-exe" in sys.argv:

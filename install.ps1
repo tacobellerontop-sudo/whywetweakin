@@ -9,6 +9,8 @@
     It downloads WhyWeTweakin.exe from the latest GitHub release into
     %LOCALAPPDATA%\Programs\WhyWeTweakin, adds Start menu and desktop shortcuts and an
     entry in Settings > Apps so it can be uninstalled, then starts the app.
+    The first start asks for administrator rights once. The app then keeps a copy in
+    %ProgramFiles%\WhyWeTweakin and a scheduled task, so later starts don't ask again.
     Running it again updates to the newest release.
 
     Environment variables (mostly for testing):
@@ -70,6 +72,10 @@
 # %LOCALAPPDATA%\WhyWeTweakin is kept so a later install can still undo them.
 $ErrorActionPreference = 'SilentlyContinue'
 $dir = Split-Path -Parent $MyInvocation.MyCommand.Path
+# The copy in Program Files and the scheduled tasks need administrator rights to remove, so Windows asks once.
+$exe = Join-Path $dir 'WhyWeTweakin.exe'
+$elevated = (Test-Path -LiteralPath (Join-Path $env:ProgramFiles 'WhyWeTweakin')) -or [bool](Get-ScheduledTask -TaskPath '\WhyWeTweakin\' -ErrorAction SilentlyContinue)
+if ($elevated -and (Test-Path -LiteralPath $exe)) { Start-Process -FilePath $exe -ArgumentList '--remove-elevation' -Verb RunAs -Wait }
 Get-Process -Name 'WhyWeTweakin' | Where-Object { $_.Path -like "$dir\*" } | Stop-Process -Force
 Remove-Item -LiteralPath '__STARTMENU__' -Force
 Remove-Item -LiteralPath '__DESKTOP__' -Force
@@ -95,7 +101,7 @@ Remove-Item -LiteralPath $dir -Recurse -Force
         Write-Host "Installed $name $version to $dir" -ForegroundColor Green
         Write-Host 'Open it any time from the Start menu or the desktop shortcut.'
         if ($env:WWT_INSTALL_NOLAUNCH -ne '1') {
-            Write-Host 'Starting it now. Windows will ask for administrator rights.'
+            Write-Host 'Starting it now. Windows asks for administrator rights the first time only.'
             try { Start-Process -FilePath $exe -WorkingDirectory $dir }
             catch { Write-Host 'Not started (administrator rights were declined). Open it from the Start menu when you are ready.' -ForegroundColor Yellow }
         }
