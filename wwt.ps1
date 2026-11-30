@@ -55,7 +55,7 @@ param(
     [switch]$EngineOnly
 )
 
-$script:WwtVersion = '0.2.2'
+$script:WwtVersion = '0.3.0'
 # Release builds (tools/build.py) replace the next line with the config files, so the script works offline.
 $script:WwtEmbeddedConfig = $null
 $script:WwtRawBase = 'https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main'
@@ -1754,7 +1754,7 @@ $script:WwtXaml = @'
                     <StackPanel>
                       <TextBlock Text="Autopilot" Style="{StaticResource CardTitle}"/>
                       <CheckBox Name="BoostAutoOn" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Turn Game Boost on by itself whenever WhyWeTweakin opens."/></CheckBox>
-                      <CheckBox Name="BoostSignIn" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Open WhyWeTweakin minimized when I sign in to Windows, without an admin prompt."/></CheckBox>
+                      <CheckBox Name="BoostSignIn" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Start WhyWeTweakin in the system tray when I sign in to Windows, without an admin prompt."/></CheckBox>
                       <TextBlock Name="BoostSignInNote" Style="{StaticResource Label}" TextWrapping="Wrap" Margin="28,2,0,0"/>
                     </StackPanel>
                   </Border>
@@ -1802,6 +1802,12 @@ $script:WwtXaml = @'
                     <Button Name="CheckUpdatesBtn" Content="Check now"/>
                     <TextBlock Name="UpdateStatusText" Style="{StaticResource Label}" FontSize="13" VerticalAlignment="Center" Margin="6,0,0,8"/>
                   </WrapPanel>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="System tray" Style="{StaticResource CardTitle}"/>
+                  <CheckBox Name="SettingTray" Margin="0,2,0,4"><TextBlock TextWrapping="Wrap" Text="Keep WhyWeTweakin in the system tray when I close or minimize the window. In the tray it pauses the live graphs and uses almost no CPU, and Game Boost keeps working. Right-click the tray icon to exit."/></CheckBox>
                 </StackPanel>
               </Border>
               <Border Style="{StaticResource Card}">
@@ -1968,6 +1974,10 @@ public static class WwtStats {
     [DllImport("kernel32.dll")] public static extern ulong GetTickCount64();
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
     public static int SetWindowAttribute(IntPtr hwnd, int attribute, int value) { return DwmSetWindowAttribute(hwnd, attribute, ref value, 4); }
+    [DllImport("psapi.dll")] static extern bool EmptyWorkingSet(IntPtr process);
+    [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+    // Hands unused memory back to Windows while the window is hidden.
+    public static bool TrimMemory() { return EmptyWorkingSet(GetCurrentProcess()); }
     static long lastIdle, lastKernel, lastUser;
 
     // Percent of CPU time used since the previous call (-1 on the first call).
@@ -2092,7 +2102,7 @@ $script:StatsWork = {
 
 # ---------------------------------------------------------------- app settings, updates, sign-in task
 function Get-WwtAppSettings {
-    $s = @{ CheckUpdates = $true; SkipVersion = '' }
+    $s = @{ CheckUpdates = $true; SkipVersion = ''; Tray = $true; TrayTipShown = $false }
     $file = Join-Path (Get-WwtDataDir) 'settings.json'
     if (Test-Path -LiteralPath $file) {
         try { $saved = ConvertTo-WwtHashtable ([IO.File]::ReadAllText($file) | ConvertFrom-Json); foreach ($k in @($saved.Keys)) { $s[$k] = $saved[$k] } } catch { }
@@ -2280,8 +2290,8 @@ function Show-WwtGui {
     function script:Complete-WwtRunspace {
         param($Item)
         $result = $null
-        try { $result = $Item.PS.EndInvoke($Item.Handle) } catch { $global:WwtSync.Log.Enqueue("[error] $($_.Exception.Message)") }
-        foreach ($e in $Item.PS.Streams.Error) { $global:WwtSync.Log.Enqueue("[error] $e") }
+        try { $result = $Item.PS.EndInvoke($Item.Handle) } catch { Write-WwtLog $_.Exception.Message 'ERROR' }
+        foreach ($e in $Item.PS.Streams.Error) { Write-WwtLog "$e" 'ERROR' }
         $Item.PS.Dispose(); $Item.RS.Close()
         if ($Item.OnDone) { try { & $Item.OnDone $result } catch { $global:WwtSync.Log.Enqueue("[error] $($_.Exception.Message)") } }
     }
@@ -2860,7 +2870,10 @@ function Show-WwtGui {
     $ui.BoostToggleBtn.Add_Click({ if ($script:Boost) { Stop-WwtBoost } else { Start-WwtBoost } })
     $boostTimer = New-Object System.Windows.Threading.DispatcherTimer
     $boostTimer.Interval = [TimeSpan]::FromSeconds(1)
-    $boostTimer.Add_Tick({ Complete-WwtBoost; if ($script:Boost) { Update-WwtBoostView } })
+    $boostTimer.Add_Tick({
+        Complete-WwtBoost
+        if ($script:InTray) { Update-WwtTrayText } elseif ($script:Boost) { Update-WwtBoostView }
+    })
 
     # Open at sign-in (a scheduled task with highest privileges, so there is no admin prompt).
     if (Get-WwtLaunchCommand) {
@@ -2946,6 +2959,7 @@ function Show-WwtGui {
                 if (Test-Path $key) { Set-ItemProperty -Path $key -Name DisplayVersion -Value ($script:UpdateInfo.Tag.TrimStart('v')) -ErrorAction SilentlyContinue }
                 Write-WwtLog "Updated to $($script:UpdateInfo.Tag). Restarting." 'OK'
                 Start-Process -FilePath $exe -WorkingDirectory (Split-Path -Parent $exe)
+                $script:ReallyExit = $true
                 $u.Window.Close()
             } catch {
                 $u.UpdateNowBtn.IsEnabled = $true
@@ -3011,16 +3025,118 @@ function Show-WwtGui {
         return
     }
 
+    # ------------------------------------------------------------ system tray
+    Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+    $script:InTray = $false
+    $script:ReallyExit = $false
+    $ui.SettingTray.IsChecked = [bool]$script:AppSettings.Tray
+    $ui.SettingTray.Add_Click({ $script:AppSettings.Tray = [bool]$script:ui.SettingTray.IsChecked; Save-WwtAppSettings $script:AppSettings })
+
+    $tray = New-Object System.Windows.Forms.NotifyIcon
+    $trayIcon = $null
+    if ($env:WWT_APP_EXE -and (Test-Path -LiteralPath $env:WWT_APP_EXE)) { try { $trayIcon = [System.Drawing.Icon]::ExtractAssociatedIcon($env:WWT_APP_EXE) } catch { } }
+    if (-not $trayIcon) { $trayIcon = [System.Drawing.SystemIcons]::Application }
+    $tray.Icon = $trayIcon
+    $tray.Text = 'WhyWeTweakin'
+    $menu = New-Object System.Windows.Forms.ContextMenuStrip
+    $openItem = $menu.Items.Add('Open WhyWeTweakin')
+    $openItem.Font = New-Object System.Drawing.Font($openItem.Font, [System.Drawing.FontStyle]::Bold)
+    $script:TrayBoostItem = $menu.Items.Add('Turn on Game Boost')
+    [void]$menu.Items.Add((New-Object System.Windows.Forms.ToolStripSeparator))
+    $exitItem = $menu.Items.Add('Exit')
+    $tray.ContextMenuStrip = $menu
+    $script:Tray = $tray
+    $openItem.Add_Click({ Show-WwtFromTray })
+    $script:TrayBoostItem.Add_Click({ if ($script:Boost) { Stop-WwtBoost } else { Start-WwtBoost } })
+    $exitItem.Add_Click({ $script:ReallyExit = $true; $script:ui.Window.Close() })
+    $tray.Add_MouseClick({ param($s, $e) if ($e.Button -eq [System.Windows.Forms.MouseButtons]::Left) { Show-WwtFromTray } })
+    $menu.Add_Opening({ if ($script:Boost) { $script:TrayBoostItem.Text = 'Turn off Game Boost' } else { $script:TrayBoostItem.Text = 'Turn on Game Boost' } })
+
+    function script:Update-WwtTrayText {
+        $t = 'WhyWeTweakin'
+        if ($script:Boost) { $t += " - Game Boost: $([string]$global:WwtSync.BoostStatus)" }
+        if ($t.Length -gt 63) { $t = $t.Substring(0, 60) + '...' }
+        $script:Tray.Text = $t
+    }
+
+    function script:Hide-WwtToTray {
+        $u = $script:ui
+        $script:InTray = $true
+        $script:Tray.Visible = $true
+        Write-WwtLog 'Running in the system tray.'
+        Update-WwtTrayText
+        $u.Window.Hide()
+        # Nothing on screen to update, so stop the live graphs and the background sampler.
+        $statsTimer.Stop()
+        $global:WwtSync.StatsRun = $false
+        $timer.Interval = [TimeSpan]::FromSeconds(2)
+        if (-not $script:AppSettings.TrayTipShown) {
+            $script:Tray.ShowBalloonTip(4000, 'WhyWeTweakin is still running', 'It is in the system tray. Right-click the icon to exit.', [System.Windows.Forms.ToolTipIcon]::Info)
+            $script:AppSettings.TrayTipShown = $true
+            Save-WwtAppSettings $script:AppSettings
+        }
+        [System.GC]::Collect()
+        [void][WwtStats]::TrimMemory()
+    }
+
+    function script:Show-WwtFromTray {
+        $u = $script:ui
+        if (-not $script:InTray) { $u.Window.Activate(); return }
+        $script:InTray = $false
+        $script:Tray.Visible = $false
+        if ($script:Offscreen) {
+            # Started hidden at sign-in: bring the window to the middle of the screen the first time.
+            $script:Offscreen = $false
+            $wa = [System.Windows.SystemParameters]::WorkArea
+            $u.Window.Left = $wa.Left + [math]::Max(0, ($wa.Width - $u.Window.Width) / 2)
+            $u.Window.Top = $wa.Top + [math]::Max(0, ($wa.Height - $u.Window.Height) / 2)
+        }
+        $u.Window.Show()
+        if ($u.Window.WindowState -eq 'Minimized') { $u.Window.WindowState = 'Normal' }
+        $u.Window.Activate()
+        $timer.Interval = [TimeSpan]::FromMilliseconds(200)
+        $script:NetPrev = $null
+        Start-WwtStatsSampler
+        $statsTimer.Start()
+        Update-WwtBoostView
+    }
+
+    $window.Add_StateChanged({ if ($script:ui.Window.WindowState -eq 'Minimized' -and $script:AppSettings.Tray -and -not $script:InTray) { Hide-WwtToTray } })
+    $window.Add_Closed({
+        $script:Tray.Visible = $false
+        $script:Tray.Dispose()
+        $script:ui.Window.Dispatcher.InvokeShutdown()
+    })
+
     $window.Add_Closing({
         param($s, $e)
+        if (-not $script:ReallyExit -and $script:AppSettings.Tray) { $e.Cancel = $true; Hide-WwtToTray; return }
         if ($script:Job) {
             $r = [System.Windows.MessageBox]::Show('A task is still running. Close anyway?', 'WhyWeTweakin', 'YesNo', 'Warning')
-            if ($r -ne 'Yes') { $e.Cancel = $true; return }
+            if ($r -ne 'Yes') { $e.Cancel = $true; $script:ReallyExit = $false; return }
         }
         if ($script:Boost) { Stop-WwtBoost -WaitMs 8000 }
         $global:WwtSync.StatsRun = $false
     })
-    [void]$window.ShowDialog()
+    if ($Minimized -and $script:AppSettings.Tray) {
+        # Opened at sign-in: go straight to the tray.
+        $window.WindowState = 'Normal'
+        $window.WindowStartupLocation = 'Manual'
+        $window.Left = -32000; $window.Top = -32000
+        $window.ShowActivated = $false
+        $script:Offscreen = $true
+        $window.Add_ContentRendered({ if ($script:StartInTray) { $script:StartInTray = $false; Hide-WwtToTray } })
+        $script:StartInTray = $true
+    }
+    if ($env:WWT_EXIT_AFTER) {
+        # Tests only: exit by itself after this many seconds.
+        $exitTimer = New-Object System.Windows.Threading.DispatcherTimer
+        $exitTimer.Interval = [TimeSpan]::FromSeconds([int]$env:WWT_EXIT_AFTER)
+        $exitTimer.Add_Tick({ $script:ReallyExit = $true; $script:ui.Window.Close() })
+        $exitTimer.Start()
+    }
+    $window.Show()
+    [System.Windows.Threading.Dispatcher]::Run()
     $timer.Stop(); $boostTimer.Stop(); $statsTimer.Stop()
 }
 

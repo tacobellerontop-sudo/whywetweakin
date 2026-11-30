@@ -39,6 +39,16 @@ $shots = @(Get-ChildItem "$env:WWT_SCREENSHOT-*.png" -ErrorAction SilentlyContin
 Assert ($shots.Count -ge 5) "exe opened the window ($($shots.Count) tabs rendered)"
 Remove-Item Env:\WWT_SCREENSHOT
 
+Write-Host 'Start in the system tray' -ForegroundColor Cyan
+$env:WWT_EXIT_AFTER = '15'
+$p = Start-Process -FilePath $exe -ArgumentList '-Minimized' -Wait -PassThru
+Remove-Item Env:\WWT_EXIT_AFTER
+$log = Get-Content (Join-Path $env:WWT_DATA 'wwt.log') -Raw -ErrorAction SilentlyContinue
+Assert ($p.ExitCode -eq 0) "tray run exits cleanly (code $($p.ExitCode))"
+Assert ($log -match 'Running in the system tray') 'started hidden in the system tray'
+Assert ($log -notmatch 'ERROR:') 'no errors in the log'
+if ($log -match 'ERROR:') { Write-Host $log }
+
 Write-Host 'install.ps1' -ForegroundColor Cyan
 $env:WWT_INSTALL_FROM = $exe
 $env:WWT_INSTALL_DIR = Join-Path $work 'install'

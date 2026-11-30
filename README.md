@@ -11,6 +11,7 @@ A lightweight Windows 10/11 tweaks utility. One PowerShell script, no install.
 - **Game Boost**: an automatic game mode. It spots a game starting, gives it High priority, lowers busy background apps (never voice chat, music, recording or anti-cheat), switches to a performance power plan, holds a 0.5 ms timer, and puts everything back when the game closes. It learns which apps got in the way of each game and moves them aside straight away next time, and keeps a history of your sessions. It can turn itself on when the app opens, and the app can open minimized when you sign in.
 - **Startup apps**: see everything that starts when you sign in and turn entries off or on.
 - **Undo**: every tweak records the exact values it changes and puts them back on undo. There's also a one-click "Undo everything" and a restore point button.
+- **System tray**: closing or minimizing the window keeps WhyWeTweakin in the tray, where it pauses the live graphs and uses almost nothing. Game Boost keeps working there. Right-click the icon to exit, or turn this off in Settings.
 - **Updates**: the app checks for a new version when it opens and asks before updating. You can skip a version or turn the check off in Settings.
 
 ![Tweaks page](docs/screenshots/tweaks.png)
