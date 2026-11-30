@@ -1624,7 +1624,7 @@ $script:WwtXaml = @'
                 </Grid>
               </Border>
 
-              <UniformGrid Columns="4" Margin="0,0,-14,0">
+              <UniformGrid Name="TileGrid" Columns="4" Margin="0,0,-14,0">
                 <Border Style="{StaticResource Tile}">
                   <StackPanel>
                     <Grid>
@@ -2333,6 +2333,9 @@ function Show-WwtGui {
     $script:ui = @{ Window = $window }
     foreach ($n in $xml.SelectNodes('//*[@Name]')) { $nm = $n.GetAttribute('Name'); $script:ui[$nm] = $window.FindName($nm) }
     $ui = $script:ui
+
+    # Two rows of gauges when the window is narrow
+    $window.Add_SizeChanged({ if ($script:ui.Window.ActualWidth -lt 1180) { $script:ui.TileGrid.Columns = 2 } else { $script:ui.TileGrid.Columns = 4 } })
 
     # Custom title bar
     $ui.MinBtn.Add_Click({ $script:ui.Window.WindowState = 'Minimized' })
