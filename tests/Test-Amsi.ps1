@@ -30,7 +30,13 @@ if ($env:CI) {
 }
 $status = Get-MpComputerStatus -ErrorAction SilentlyContinue
 Write-Host "Defender: AMServiceEnabled=$($status.AMServiceEnabled) RealTime=$($status.RealTimeProtectionEnabled) Engine=$($status.AMEngineVersion) Sigs=$($status.AntivirusSignatureVersion)"
-$probe = [WwtAmsi]::Scan('AMSI Test Sample: 7e72c3ce-861b-4339-8740-0ac1484c1386', 'probe')
+$probe = 0
+for ($i = 0; $i -lt 24; $i++) {
+    $probe = [WwtAmsi]::Scan('AMSI Test Sample: 7e72c3ce-861b-4339-8740-0ac1484c1386', 'probe')
+    if ($probe -ge 32768) { break }
+    if ($i -eq 0 -and $env:CI) { & "$env:ProgramFiles\Windows Defender\MpCmdRun.exe" -SignatureUpdate | Out-Host }
+    Start-Sleep -Seconds 5
+}
 Write-Host "AMSI test sample result: $probe (32768 or more means the scanner is working)"
 if ($probe -lt 32768) { Write-Host 'AMSI is not active on this machine; nothing to check.' -ForegroundColor Yellow; exit 0 }
 
