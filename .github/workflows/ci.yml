@@ -31,10 +31,15 @@ jobs:
           if ($r) { exit 1 }
       - name: Screenshot the window
         shell: powershell
+        env:
+          WWT_PRINT_SCREENSHOTS: '1'
         run: |
           $env:WWT_SCREENSHOT = "$env:RUNNER_TEMP\wwt"
           .\wwt.ps1
-          Get-ChildItem "$env:RUNNER_TEMP\wwt-*.png"
+          Get-ChildItem "$env:RUNNER_TEMP\wwt-*.png" | ForEach-Object {
+            Write-Host "$($_.Name) $($_.Length) bytes"
+            if ($env:WWT_PRINT_SCREENSHOTS) { Write-Host "BEGIN-PNG $($_.Name)"; Write-Host ([Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName))); Write-Host 'END-PNG' }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: screenshots
