@@ -193,10 +193,11 @@ $schemeBefore = Get-WwtActivePowerScheme
 $game = Start-Process notepad.exe -PassThru
 $burner = Start-Process cmd.exe -ArgumentList '/c for /l %i in (0,0,1) do rem' -WindowStyle Hidden -PassThru
 Start-Sleep -Seconds 2
-$sync = [hashtable]::Synchronized(@{ BoostRun = $true; BoostStatus = '' })
+$sync = [hashtable]::Synchronized(@{ BoostRun = $true; BoostStatus = ''; Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]' })
 $opts = @{ GamePriority = $true; LowerBackground = $true; PowerPlan = $true; Timer = $true; ClearStandby = $true; CustomGames = @('notepad.exe') }
 $rs = [runspacefactory]::CreateRunspace(); $rs.Open()
 $rs.SessionStateProxy.SetVariable('sync', $sync)
+$rs.SessionStateProxy.SetVariable('WwtSync', $sync)
 $rs.SessionStateProxy.SetVariable('opts', $opts)
 $rs.SessionStateProxy.SetVariable('wwt', (Join-Path $root 'wwt.ps1'))
 $bps = [powershell]::Create(); $bps.Runspace = $rs
@@ -218,6 +219,7 @@ $sync.BoostRun = $false
 [void]$handle.AsyncWaitHandle.WaitOne(10000)
 Assert ($handle.IsCompleted -and $sync.BoostStatus -eq 'Off') 'Game Boost stops cleanly'
 foreach ($e in $bps.Streams.Error) { Assert $false "Game Boost error: $e" }
+$line = $null; while ($sync.Log.TryDequeue([ref]$line)) { Write-Host "    $line" }
 $bps.Dispose(); $rs.Close()
 Stop-Process -Id $burner.Id -Force -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process -Filter "ParentProcessId=$($burner.Id)" -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }

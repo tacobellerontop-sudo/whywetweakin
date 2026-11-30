@@ -796,7 +796,9 @@ public static class WwtNative {
         param($Session)
         $n = 0
         foreach ($l in $Session.Lowered.Values) {
-            if (Test-WwtProcessAlive $l.Process) { try { $l.Process.PriorityClass = $l.Prev; $n++ } catch { } }
+            if (Test-WwtProcessAlive $l.Process) {
+                try { $l.Process.PriorityClass = $l.Prev; $n++ } catch { Write-WwtLog "  Could not put back $($l.Name): $($_.Exception.Message)" 'WARN' }
+            }
         }
         if ($Session.PrevPriority -and (Test-WwtProcessAlive $Session.Process)) { try { $Session.Process.PriorityClass = $Session.PrevPriority } catch { } }
         if ($Session.PrevScheme) { powercfg /setactive $Session.PrevScheme 2>$null | Out-Null }
