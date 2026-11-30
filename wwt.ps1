@@ -1426,7 +1426,7 @@ $script:WwtXaml = @'
         </DockPanel>
       </Border>
 
-      <TabControl Grid.Row="2" Name="Tabs" Margin="32,0,18,0">
+      <TabControl Grid.Row="2" Name="Tabs" Margin="32,0,18,0" Foreground="#E8EAEF">
         <!-- 0 Home -->
         <TabItem>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0">
@@ -1436,7 +1436,7 @@ $script:WwtXaml = @'
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <StackPanel VerticalAlignment="Center">
                     <TextBlock Name="PcName" FontSize="22" FontWeight="SemiBold"/>
-                    <TextBlock Name="OsText" Style="{StaticResource Label}" FontSize="13" Margin="0,4,0,0"/>
+                    <TextBlock Name="OsText" Style="{StaticResource Label}" FontSize="13" Margin="0,4,12,0" TextWrapping="Wrap"/>
                     <TextBlock Name="UptimeText" Style="{StaticResource Label}" FontSize="13" Margin="0,2,0,0"/>
                   </StackPanel>
                   <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -1524,9 +1524,9 @@ $script:WwtXaml = @'
                   <CheckBox Name="ShowModerate" Content="Moderate" IsChecked="True" Margin="16,0,0,0"/>
                   <CheckBox Name="ShowAdvanced" Content="Advanced" IsChecked="True" Margin="16,0,0,0"/>
                 </StackPanel>
-                <Grid MaxWidth="380" HorizontalAlignment="Left" Width="380">
-                  <TextBox Name="TweakSearch"/>
-                  <TextBlock Name="TweakSearchHint" Text="Search tweaks" Foreground="#5F6776" Margin="11,7,0,0" IsHitTestVisible="False"/>
+                <Grid HorizontalAlignment="Left" Width="380" VerticalAlignment="Center">
+                  <TextBox Name="TweakSearch" Height="34" VerticalContentAlignment="Center"/>
+                  <TextBlock Name="TweakSearchHint" Text="Search tweaks" Foreground="#5F6776" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
                 </Grid>
               </DockPanel>
               <WrapPanel Name="CategoryChips" Margin="0,0,0,6"/>
@@ -1562,8 +1562,8 @@ $script:WwtXaml = @'
             <StackPanel DockPanel.Dock="Top" Margin="0,0,14,6">
               <TextBlock Name="WingetNote" TextWrapping="Wrap" Style="{StaticResource Label}" FontSize="13" Margin="0,0,0,10" Visibility="Collapsed"/>
               <Grid Width="380" HorizontalAlignment="Left" Margin="0,0,0,10">
-                <TextBox Name="AppSearch"/>
-                <TextBlock Name="AppSearchHint" Text="Search apps" Foreground="#5F6776" Margin="11,7,0,0" IsHitTestVisible="False"/>
+                <TextBox Name="AppSearch" Height="34" VerticalContentAlignment="Center"/>
+                <TextBlock Name="AppSearchHint" Text="Search apps" Foreground="#5F6776" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
               </Grid>
               <WrapPanel>
                 <Button Name="CheckInstalledBtn" Content="Check what's installed"/>
