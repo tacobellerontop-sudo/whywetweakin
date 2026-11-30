@@ -37,6 +37,9 @@
 .PARAMETER GameBoost
     Run Game Boost in this console without the window. Ctrl+C stops it and puts everything back.
 
+.PARAMETER Minimized
+    Open the window minimized (used when WhyWeTweakin opens at sign-in).
+
 .PARAMETER EngineOnly
     Load the functions and stop. Used by the tests: . .\wwt.ps1 -EngineOnly
 #>
@@ -51,10 +54,11 @@ param(
     [switch]$RestorePoint,
     [string]$ConfigPath,
     [switch]$GameBoost,
+    [switch]$Minimized,
     [switch]$EngineOnly
 )
 
-$script:WwtVersion = '0.1.0'
+$script:WwtVersion = '0.2.0'
 # Release builds (tools/build.py) replace the next line with the config files, so the script works offline.
 $script:WwtEmbeddedConfig = $null
 $script:WwtRawBase = 'https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main'
@@ -759,9 +763,46 @@ public static class WwtNative {
         return $best
     }
 
+    function Read-WwtDataJson {
+        param([string]$Name)
+        $file = Join-Path (Get-WwtDataDir) $Name
+        if (-not (Test-Path -LiteralPath $file)) { return $null }
+        try { return ([IO.File]::ReadAllText($file) | ConvertFrom-Json) } catch { return $null }
+    }
+
+    function Write-WwtDataJson {
+        param([string]$Name, $Value)
+        try { [IO.File]::WriteAllText((Join-Path (Get-WwtDataDir) $Name), (ConvertTo-Json -InputObject $Value -Depth 5)) } catch { }
+    }
+
+    # Apps that Game Boost had to lower during earlier sessions of each game.
+    function Get-WwtBoostLearned {
+        $h = @{}
+        $raw = Read-WwtDataJson 'gameboost-learned.json'
+        if ($raw) { foreach ($p in $raw.PSObject.Properties) { $h[$p.Name] = @($p.Value | Where-Object { $_ }) } }
+        return $h
+    }
+
+    function Get-WwtBoostHistory { return @(Read-WwtDataJson 'gameboost-history.json' | Where-Object { $_ }) }
+
+    function Set-WwtLowPriority {
+        param($Session, $Process, [string]$Why)
+        try {
+            if ($Session.Dir -and $Process.Path -and $Process.Path.StartsWith($Session.Dir, [StringComparison]::OrdinalIgnoreCase)) { return $false }
+            $old = [string]$Process.PriorityClass
+            if (@('Normal', 'AboveNormal') -contains $old) {
+                $Process.PriorityClass = 'BelowNormal'
+                $Session.Lowered[$Process.Id] = @{ Process = $Process; Prev = $old; Name = $Process.ProcessName }
+                Write-WwtLog "  Lowered $($Process.ProcessName) ($Why)."
+                return $true
+            }
+        } catch { }
+        return $false
+    }
+
     function Start-WwtBoostSession {
         param($Game, $Options)
-        $s = @{ Process = $Game; Name = $Game.ProcessName; Started = Get-Date; Lowered = @{}; PrevPriority = $null; PrevScheme = $null; Timer = $false; Dir = $null }
+        $s = @{ Process = $Game; Name = $Game.ProcessName; Started = Get-Date; Lowered = @{}; PrevPriority = $null; PrevScheme = $null; Timer = $false; Dir = $null; Learn = [bool]$Options.Learn }
         # Helper processes in the game's own folder are left alone (never for games that live in the Windows folder).
         try {
             $dir = (Split-Path -Parent $Game.Path).TrimEnd('\') + '\'
@@ -795,6 +836,17 @@ public static class WwtNative {
             Initialize-WwtNative
             if ([WwtNative]::PurgeStandbyList() -eq 0) { Write-WwtLog '  Standby memory cleared.' } else { Write-WwtLog '  Could not clear standby memory.' 'WARN' }
         }
+        if ($Options.Learn -and $Options.LowerBackground) {
+            $known = @((Get-WwtBoostLearned)[$s.Name])
+            if ($known.Count) {
+                $mySession = (Get-Process -Id $PID).SessionId
+                foreach ($p in Get-Process) {
+                    if ($p.Id -eq $Game.Id -or $p.SessionId -ne $mySession -or $known -notcontains $p.ProcessName) { continue }
+                    if ($script:WwtBoostExclude -contains $p.ProcessName) { continue }
+                    [void](Set-WwtLowPriority -Session $s -Process $p -Why 'it slowed this game down before')
+                }
+            }
+        }
         return $s
     }
 
@@ -811,6 +863,15 @@ public static class WwtNative {
         if ($Session.Timer) { $cur = [uint32]0; [void][WwtNative]::NtSetTimerResolution(5000, $false, [ref]$cur) }
         $mins = [int]((Get-Date) - $Session.Started).TotalMinutes
         Write-WwtLog "Game Boost: $($Session.Name) closed after $mins min. Power plan, timer and $n app priorities put back." 'OK'
+        $names = @($Session.Lowered.Values | ForEach-Object { $_.Name } | Select-Object -Unique)
+        $history = @(Get-WwtBoostHistory)
+        $entry = [ordered]@{ game = $Session.Name; started = $Session.Started.ToString('s'); minutes = $mins; lowered = $names }
+        Write-WwtDataJson 'gameboost-history.json' (@($entry) + @($history | Select-Object -First 29))
+        if ($Session.Learn -and $names.Count) {
+            $learned = Get-WwtBoostLearned
+            $learned[$Session.Name] = @(@($names) + @($learned[$Session.Name]) | Where-Object { $_ } | Select-Object -Unique -First 20)
+            Write-WwtDataJson 'gameboost-learned.json' $learned
+        }
     }
 
     function Update-WwtBackgroundPriority {
@@ -832,15 +893,7 @@ public static class WwtNative {
             if ($elapsed -le 0) { continue }
             $pct = ($cpu - $prev.T) / $elapsed / $cores * 100
             if ($pct -lt 3) { continue }
-            try {
-                if ($Session.Dir -and $p.Path -and $p.Path.StartsWith($Session.Dir, [StringComparison]::OrdinalIgnoreCase)) { continue }
-                $old = [string]$p.PriorityClass
-                if (@('Normal', 'AboveNormal') -contains $old) {
-                    $p.PriorityClass = 'BelowNormal'
-                    $Session.Lowered[$p.Id] = @{ Process = $p; Prev = $old; Name = $p.ProcessName }
-                    Write-WwtLog ("  Lowered {0} ({1:0.#}% CPU)." -f $p.ProcessName, $pct)
-                }
-            } catch { }
+            [void](Set-WwtLowPriority -Session $Session -Process $p -Why ('{0:0.#}% CPU' -f $pct))
         }
         foreach ($id in @($LastCpu.Keys)) { if (-not $seen[$id]) { $LastCpu.Remove($id) } }
     }
@@ -865,11 +918,16 @@ public static class WwtNative {
                     if ($Options.LowerBackground) { Update-WwtBackgroundPriority -Session $active -LastCpu $lastCpu }
                     $mins = [int]((Get-Date) - $active.Started).TotalMinutes
                     $Sync.BoostStatus = "Boosting $($active.Name): $mins min, $($active.Lowered.Count) background apps lowered"
-                }
+                    $Sync.BoostDetail = @{
+                        Game = $active.Name; Started = $active.Started; Power = [bool]$active.PrevScheme; Timer = $active.Timer
+                        Lowered = @($active.Lowered.Values | ForEach-Object { $_.Name } | Select-Object -Unique)
+                    }
+                } else { $Sync.BoostDetail = $null }
                 for ($i = 0; $i -lt 6 -and $Sync.BoostRun; $i++) { Start-Sleep -Milliseconds 500 }
             }
         } finally {
             if ($active) { Stop-WwtBoostSession $active }
+            $Sync.BoostDetail = $null
             $Sync.BoostStatus = 'Off'
             Write-WwtLog 'Game Boost is off.'
         }
@@ -942,7 +1000,7 @@ try {
 $script:AllTweaks = @($script:TweakConfig.tweaks)
 
 function Get-WwtBoostSettings {
-    $s = @{ GamePriority = $true; LowerBackground = $true; PowerPlan = $true; Timer = $true; ClearStandby = $false; CustomGames = @() }
+    $s = @{ GamePriority = $true; LowerBackground = $true; PowerPlan = $true; Timer = $true; ClearStandby = $false; Learn = $true; AutoOn = $false; CustomGames = @() }
     $file = Join-Path (Get-WwtDataDir) 'gameboost.json'
     if (Test-Path -LiteralPath $file) {
         try {
@@ -1001,28 +1059,37 @@ Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 $script:WwtXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="WhyWeTweakin" Width="1120" Height="760" MinWidth="820" MinHeight="560"
-        WindowStartupLocation="CenterScreen" Background="#15171C" Foreground="#E6E8EE"
-        FontFamily="Segoe UI" FontSize="13">
+        Title="WhyWeTweakin" Width="1240" Height="820" MinWidth="1000" MinHeight="640"
+        WindowStartupLocation="CenterScreen" Background="#0F1115" Foreground="#E8EAEF"
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
   <Window.Resources>
-    <SolidColorBrush x:Key="Panel" Color="#1E2128"/>
-    <SolidColorBrush x:Key="Line" Color="#2C303A"/>
-    <SolidColorBrush x:Key="Muted" Color="#9AA1AE"/>
-    <SolidColorBrush x:Key="Accent" Color="#4F8CFF"/>
+    <SolidColorBrush x:Key="Card" Color="#181C23"/>
+    <SolidColorBrush x:Key="Line" Color="#252A33"/>
+    <SolidColorBrush x:Key="Muted" Color="#8F97A6"/>
+    <SolidColorBrush x:Key="Accent" Color="#5B8CFF"/>
+    <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
+      <GradientStop Color="#5B8CFF" Offset="0"/>
+      <GradientStop Color="#8B5CF6" Offset="1"/>
+    </LinearGradientBrush>
+
     <Style TargetType="Button">
-      <Setter Property="Foreground" Value="#E6E8EE"/>
-      <Setter Property="Background" Value="#2A2E37"/>
-      <Setter Property="Padding" Value="12,6"/>
-      <Setter Property="Margin" Value="0,0,8,0"/>
+      <Setter Property="Foreground" Value="#E8EAEF"/>
+      <Setter Property="Background" Value="#222732"/>
+      <Setter Property="BorderBrush" Value="#2E3442"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="Margin" Value="0,0,8,8"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="B" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.85"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="B" Property="Opacity" Value="0.7"/></Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter TargetName="B" Property="Opacity" Value="0.4"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -1030,33 +1097,255 @@ $script:WwtXaml = @'
       </Setter>
     </Style>
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-      <Setter Property="Background" Value="#4F8CFF"/>
+      <Setter Property="Background" Value="{StaticResource AccentGradient}"/>
+      <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Foreground" Value="White"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
+    <Style x:Key="Side" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="BorderThickness" Value="0"/>
+      <Setter Property="Foreground" Value="#AEB5C2"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="Padding" Value="12,8"/>
+      <Setter Property="Margin" Value="0,1"/>
+    </Style>
+
     <Style TargetType="CheckBox">
-      <Setter Property="Foreground" Value="#E6E8EE"/>
-      <Setter Property="VerticalAlignment" Value="Center"/>
-    </Style>
-    <Style TargetType="TextBox">
-      <Setter Property="Background" Value="#22252D"/>
-      <Setter Property="Foreground" Value="#E6E8EE"/>
-      <Setter Property="BorderBrush" Value="#2C303A"/>
-      <Setter Property="CaretBrush" Value="#E6E8EE"/>
-      <Setter Property="Padding" Value="6,4"/>
-    </Style>
-    <Style TargetType="TabItem">
-      <Setter Property="Foreground" Value="#E6E8EE"/>
+      <Setter Property="Foreground" Value="#E8EAEF"/>
+      <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
-          <ControlTemplate TargetType="TabItem">
-            <Border x:Name="T" Padding="18,9" Margin="0,0,4,0" CornerRadius="6,6,0,0" Background="Transparent">
-              <ContentPresenter x:Name="C" ContentSource="Header" TextElement.Foreground="#9AA1AE" TextElement.FontSize="14"/>
+          <ControlTemplate TargetType="CheckBox">
+            <Grid Background="Transparent">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Border x:Name="Box" Width="18" Height="18" CornerRadius="5" BorderThickness="1.5" BorderBrush="#4A5262"
+                      Background="Transparent" VerticalAlignment="Top" Margin="0,1,0,0">
+                <Path x:Name="Mark" Data="M 3 7.5 L 6.2 10.7 L 12 4.6" Stroke="White" StrokeThickness="2"
+                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
+              </Border>
+              <ContentPresenter Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Top"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#7A8396"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Box" Property="Background" Value="#5B8CFF"/>
+                <Setter TargetName="Box" Property="BorderBrush" Value="#5B8CFF"/>
+                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Nav" TargetType="RadioButton">
+      <Setter Property="Foreground" Value="#AEB5C2"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="GroupName" Value="Nav"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="Bg" CornerRadius="8" Padding="12,10" Margin="0,2" Background="Transparent">
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <Border x:Name="Bar" Width="3" Height="18" CornerRadius="2" Background="#5B8CFF" HorizontalAlignment="Left" Margin="-12,0,0,0" Visibility="Hidden"/>
+                <TextBlock x:Name="Icon" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Foreground="#8F97A6"/>
+                <TextBlock x:Name="Label" Grid.Column="1" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" FontSize="14" VerticalAlignment="Center" Foreground="#AEB5C2"/>
+              </Grid>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="T" Property="Background" Value="#1E2128"/>
-                <Setter TargetName="C" Property="TextElement.Foreground" Value="#FFFFFF"/>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bg" Property="Background" Value="#1A1E26"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Bg" Property="Background" Value="#1F2533"/>
+                <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
+                <Setter TargetName="Icon" Property="Foreground" Value="#7FA6FF"/>
+                <Setter TargetName="Label" Property="Foreground" Value="#FFFFFF"/>
+                <Setter TargetName="Label" Property="FontWeight" Value="SemiBold"/>
               </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Chip" TargetType="RadioButton">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="GroupName" Value="Category"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="RadioButton">
+            <Border x:Name="C" CornerRadius="14" Padding="12,5" Margin="0,0,6,6" Background="#1A1E26" BorderBrush="#2A303B" BorderThickness="1">
+              <TextBlock x:Name="T" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="#AEB5C2" FontSize="12"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="C" Property="BorderBrush" Value="#3C4454"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="C" Property="Background" Value="#24314F"/>
+                <Setter TargetName="C" Property="BorderBrush" Value="#5B8CFF"/>
+                <Setter TargetName="T" Property="Foreground" Value="#FFFFFF"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="TextBox">
+      <Setter Property="Background" Value="#14171D"/>
+      <Setter Property="Foreground" Value="#E8EAEF"/>
+      <Setter Property="BorderBrush" Value="#2A303B"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CaretBrush" Value="#E8EAEF"/>
+      <Setter Property="Padding" Value="8,6"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TextBox">
+            <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+              <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#5B8CFF"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="Card" TargetType="Border">
+      <Setter Property="Background" Value="#181C23"/>
+      <Setter Property="BorderBrush" Value="#222731"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="12"/>
+      <Setter Property="Padding" Value="18,16"/>
+      <Setter Property="Margin" Value="0,0,0,14"/>
+    </Style>
+    <Style x:Key="Tile" TargetType="Border" BasedOn="{StaticResource Card}">
+      <Setter Property="Margin" Value="0,0,14,14"/>
+    </Style>
+    <Style x:Key="Row" TargetType="Border">
+      <Setter Property="Background" Value="#181C23"/>
+      <Setter Property="BorderBrush" Value="#20252E"/>
+      <Setter Property="BorderThickness" Value="1"/>
+      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="Padding" Value="14,11"/>
+      <Setter Property="Margin" Value="0,0,0,6"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="Background" Value="#1D222B"/>
+          <Setter Property="BorderBrush" Value="#2C3340"/>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+    <Style x:Key="CardTitle" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+    <Style x:Key="Label" TargetType="TextBlock">
+      <Setter Property="Foreground" Value="#8F97A6"/>
+      <Setter Property="FontSize" Value="12"/>
+    </Style>
+    <Style x:Key="Big" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="28"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="0,4,0,0"/>
+    </Style>
+
+    <Style x:Key="Meter" TargetType="ProgressBar">
+      <Setter Property="Height" Value="6"/>
+      <Setter Property="Maximum" Value="100"/>
+      <Setter Property="Foreground" Value="{StaticResource AccentGradient}"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ProgressBar">
+            <Grid>
+              <Border x:Name="PART_Track" CornerRadius="3" Background="#262B35"/>
+              <Border x:Name="PART_Indicator" CornerRadius="3" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}"/>
+            </Grid>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="TabItem"><Setter Property="Visibility" Value="Collapsed"/></Style>
+    <Style TargetType="TabControl">
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="TabControl"><ContentPresenter ContentSource="SelectedContent"/></ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style TargetType="ScrollBar">
+      <Setter Property="Width" Value="10"/>
+      <Setter Property="MinWidth" Value="10"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ScrollBar">
+            <Track x:Name="PART_Track" IsDirectionReversed="True">
+              <Track.Thumb>
+                <Thumb>
+                  <Thumb.Template>
+                    <ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#333A47" Margin="2"/></ControlTemplate>
+                  </Thumb.Template>
+                </Thumb>
+              </Track.Thumb>
+            </Track>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+      <Style.Triggers>
+        <Trigger Property="Orientation" Value="Horizontal">
+          <Setter Property="Width" Value="Auto"/>
+          <Setter Property="MinWidth" Value="0"/>
+          <Setter Property="Height" Value="10"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="ScrollBar">
+                <Track x:Name="PART_Track" IsDirectionReversed="False">
+                  <Track.Thumb>
+                    <Thumb>
+                      <Thumb.Template>
+                        <ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#333A47" Margin="2"/></ControlTemplate>
+                      </Thumb.Template>
+                    </Thumb>
+                  </Track.Thumb>
+                </Track>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Trigger>
+      </Style.Triggers>
+    </Style>
+
+    <Style TargetType="GridViewColumnHeader">
+      <Setter Property="Foreground" Value="#8F97A6"/>
+      <Setter Property="HorizontalContentAlignment" Value="Left"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="GridViewColumnHeader">
+            <Border Background="#14171D" BorderBrush="#252A33" BorderThickness="0,0,0,1" Padding="10,8">
+              <ContentPresenter HorizontalAlignment="Left"/>
+            </Border>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style TargetType="ListViewItem">
+      <Setter Property="Foreground" Value="#E8EAEF"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListViewItem">
+            <Border x:Name="B" Background="Transparent" Padding="4,7" BorderBrush="#1F242C" BorderThickness="0,0,0,1">
+              <GridViewRowPresenter/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#1D222B"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="#24314F"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -1064,154 +1353,403 @@ $script:WwtXaml = @'
     </Style>
   </Window.Resources>
 
-  <DockPanel Background="#15171C">
-    <Border DockPanel.Dock="Top" Padding="20,14" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
-      <DockPanel>
-        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-          <Button Name="RestorePointBtn" Content="Create restore point"/>
-          <Button Name="UndoAllBtn" Content="Undo everything" Margin="0"/>
+  <Grid Background="#0F1115">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="236"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+
+    <!-- Sidebar -->
+    <Border Background="#12151B" BorderBrush="#20252E" BorderThickness="0,0,1,0">
+      <DockPanel Margin="14,0">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,22,0,26">
+          <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentGradient}">
+            <Canvas Width="22" Height="18">
+              <Rectangle Canvas.Top="1" Width="22" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#66FFFFFF"/>
+              <Rectangle Canvas.Top="1" Width="14" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="White"/>
+              <Rectangle Canvas.Top="8" Width="22" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#66FFFFFF"/>
+              <Rectangle Canvas.Top="8" Width="6" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="White"/>
+              <Rectangle Canvas.Top="15" Width="22" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#66FFFFFF"/>
+              <Rectangle Canvas.Top="15" Width="11" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="White"/>
+            </Canvas>
+          </Border>
+          <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+            <TextBlock Text="WhyWeTweakin" FontSize="16" FontWeight="SemiBold"/>
+            <TextBlock Name="VersionText" Style="{StaticResource Label}" FontSize="11"/>
+          </StackPanel>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,16">
+          <Border Height="1" Background="#20252E" Margin="4,0,4,10"/>
+          <Button Name="RestorePointBtn" Style="{StaticResource Side}">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE81C;" FontFamily="Segoe MDL2 Assets" Width="30" VerticalAlignment="Center"/><TextBlock Text="Create restore point"/></StackPanel>
+          </Button>
+          <Button Name="UndoAllBtn" Style="{StaticResource Side}">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7A7;" FontFamily="Segoe MDL2 Assets" Width="30" VerticalAlignment="Center"/><TextBlock Text="Undo everything"/></StackPanel>
+          </Button>
         </StackPanel>
         <StackPanel>
-          <TextBlock Text="WhyWeTweakin" FontSize="22" FontWeight="SemiBold"/>
-          <TextBlock Name="SubTitle" Foreground="{StaticResource Muted}" Text="Debloat, tune and tidy Windows. Every tweak can be undone."/>
+          <RadioButton Name="NavHome" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Home" IsChecked="True"/>
+          <RadioButton Name="NavTweaks" Style="{StaticResource Nav}" Tag="&#xE945;" Content="Tweaks"/>
+          <RadioButton Name="NavDebloat" Style="{StaticResource Nav}" Tag="&#xE74D;" Content="Debloat"/>
+          <RadioButton Name="NavApps" Style="{StaticResource Nav}" Tag="&#xE896;" Content="Install apps"/>
+          <RadioButton Name="NavBoost" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="Game Boost"/>
+          <RadioButton Name="NavStartup" Style="{StaticResource Nav}" Tag="&#xE7E8;" Content="Startup apps"/>
+          <RadioButton Name="NavSettings" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Settings"/>
         </StackPanel>
       </DockPanel>
     </Border>
 
-    <Border DockPanel.Dock="Bottom" Height="150" Background="#101216" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
-      <DockPanel>
-        <DockPanel DockPanel.Dock="Top" Margin="14,6,14,0">
-          <TextBlock Name="BusyText" DockPanel.Dock="Right" Foreground="#4F8CFF"/>
-          <TextBlock Text="Activity" Foreground="{StaticResource Muted}"/>
-        </DockPanel>
-        <TextBox Name="LogBox" IsReadOnly="True" BorderThickness="0" Background="#101216" Foreground="#C5CAD3"
-                 FontFamily="Consolas" FontSize="12" Margin="10,4,10,8" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
-      </DockPanel>
-    </Border>
+    <!-- Main -->
+    <Grid Grid.Column="1">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+      </Grid.RowDefinitions>
 
-    <TabControl Name="Tabs" Background="#1E2128" Foreground="#E6E8EE" BorderThickness="0" Margin="16,12,16,0" Padding="0">
-      <TabItem Header="Tweaks">
-        <DockPanel Margin="16">
-          <StackPanel DockPanel.Dock="Top">
-            <WrapPanel Margin="0,0,0,10">
-              <TextBox Name="TweakSearch" Width="240" Margin="0,0,12,0" ToolTip="Search tweaks"/>
-              <ComboBox Name="CategoryFilter" Width="210" Margin="0,0,12,0"/>
-              <CheckBox Name="ShowSafe" Content="Safe" IsChecked="True" Margin="0,0,12,0"/>
-              <CheckBox Name="ShowModerate" Content="Moderate" IsChecked="True" Margin="0,0,12,0"/>
-              <CheckBox Name="ShowAdvanced" Content="Advanced" IsChecked="True" Margin="0,0,12,0"/>
-            </WrapPanel>
-            <WrapPanel Margin="0,0,0,10">
-              <Button Name="SelectRecommendedBtn" Content="Select recommended"/>
-              <Button Name="ClearTweaksBtn" Content="Clear selection"/>
-              <Button Name="ApplyTweaksBtn" Content="Apply selected" Style="{StaticResource Primary}"/>
-              <Button Name="UndoTweaksBtn" Content="Undo selected"/>
-              <TextBlock Name="TweakCount" VerticalAlignment="Center" Foreground="{StaticResource Muted}" Margin="8,0,0,0"/>
-            </WrapPanel>
+      <DockPanel Margin="32,24,32,16">
+        <Border DockPanel.Dock="Right" Name="BusyPill" Visibility="Collapsed" CornerRadius="14" Background="#1F2940" Padding="12,5" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse Width="8" Height="8" Fill="#5B8CFF" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Name="BusyText" Foreground="#AFC6FF"/>
           </StackPanel>
-          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="TweakPanel"/></ScrollViewer>
-        </DockPanel>
-      </TabItem>
+        </Border>
+        <StackPanel>
+          <TextBlock Name="PageTitle" Text="Home" FontSize="26" FontWeight="SemiBold"/>
+          <TextBlock Name="PageSub" Style="{StaticResource Label}" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+      </DockPanel>
 
-      <TabItem Header="Debloat">
-        <DockPanel Margin="16">
-          <StackPanel DockPanel.Dock="Top">
-            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,10"
-                       Text="Remove built-in Microsoft Store apps. Greyed-out apps are not installed. Apps with a Store link can be put back with Reinstall."/>
-            <WrapPanel Margin="0,0,0,10">
+      <Border Grid.Row="1" Name="UpdateBanner" Visibility="Collapsed" Margin="32,0,32,14" CornerRadius="10" Background="#18233B" BorderBrush="#2F4B86" BorderThickness="1" Padding="16,10">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+            <Button Name="UpdateNowBtn" Content="Update now" Style="{StaticResource Primary}" Margin="0,0,8,0"/>
+            <Button Name="UpdateNotesBtn" Content="What's new" Margin="0,0,8,0"/>
+            <Button Name="UpdateSkipBtn" Content="Skip this version" Margin="0,0,8,0"/>
+            <Button Name="UpdateLaterBtn" Content="Not now" Margin="0"/>
+          </StackPanel>
+          <TextBlock Name="UpdateText" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,12,0"/>
+        </DockPanel>
+      </Border>
+
+      <TabControl Grid.Row="2" Name="Tabs" Margin="32,0,18,0">
+        <!-- 0 Home -->
+        <TabItem>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0">
+            <StackPanel>
+              <Border Style="{StaticResource Card}" Padding="22,20">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Name="PcName" FontSize="22" FontWeight="SemiBold"/>
+                    <TextBlock Name="OsText" Style="{StaticResource Label}" FontSize="13" Margin="0,4,0,0"/>
+                    <TextBlock Name="UptimeText" Style="{StaticResource Label}" FontSize="13" Margin="0,2,0,0"/>
+                  </StackPanel>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <StackPanel Margin="24,0,0,0"><TextBlock Name="HomeTweaks" Text="-" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="tweaks applied" Style="{StaticResource Label}"/></StackPanel>
+                    <StackPanel Margin="28,0,0,0"><TextBlock Name="HomeStartup" Text="-" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="startup apps on" Style="{StaticResource Label}"/></StackPanel>
+                    <StackPanel Margin="28,0,0,0"><TextBlock Name="HomeBloat" Text="-" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="bloat apps installed" Style="{StaticResource Label}"/></StackPanel>
+                    <StackPanel Margin="28,0,4,0"><TextBlock Name="HomeBoost" Text="Off" FontSize="24" FontWeight="SemiBold"/><TextBlock Text="Game Boost" Style="{StaticResource Label}"/></StackPanel>
+                  </StackPanel>
+                </Grid>
+              </Border>
+
+              <UniformGrid Columns="4" Margin="0,0,-14,0">
+                <Border Style="{StaticResource Tile}">
+                  <StackPanel>
+                    <TextBlock Text="Processor" Style="{StaticResource Label}"/>
+                    <TextBlock Name="CpuValue" Text="-" Style="{StaticResource Big}"/>
+                    <TextBlock Name="CpuSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,0,0,10"/>
+                    <Canvas Name="CpuChart" Height="44" ClipToBounds="True"><Polyline Name="CpuLine" Stroke="#5B8CFF" StrokeThickness="1.6"/></Canvas>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}">
+                  <StackPanel>
+                    <TextBlock Text="Memory" Style="{StaticResource Label}"/>
+                    <TextBlock Name="MemValue" Text="-" Style="{StaticResource Big}"/>
+                    <TextBlock Name="MemSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,0,0,10"/>
+                    <Canvas Name="MemChart" Height="44" ClipToBounds="True"><Polyline Name="MemLine" Stroke="#8B5CF6" StrokeThickness="1.6"/></Canvas>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}">
+                  <StackPanel>
+                    <TextBlock Text="Graphics" Style="{StaticResource Label}"/>
+                    <TextBlock Name="GpuValue" Text="-" Style="{StaticResource Big}"/>
+                    <TextBlock Name="GpuSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,0,0,10"/>
+                    <Canvas Name="GpuChart" Height="44" ClipToBounds="True"><Polyline Name="GpuLine" Stroke="#38C793" StrokeThickness="1.6"/></Canvas>
+                  </StackPanel>
+                </Border>
+                <Border Style="{StaticResource Tile}">
+                  <StackPanel>
+                    <TextBlock Text="Network" Style="{StaticResource Label}"/>
+                    <TextBlock Name="NetValue" Text="-" Style="{StaticResource Big}"/>
+                    <TextBlock Name="NetSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,0,0,10"/>
+                    <Canvas Name="NetChart" Height="44" ClipToBounds="True"><Polyline Name="NetLine" Stroke="#F5A524" StrokeThickness="1.6"/></Canvas>
+                  </StackPanel>
+                </Border>
+              </UniformGrid>
+
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="2*"/></Grid.ColumnDefinitions>
+                <StackPanel>
+                  <Border Style="{StaticResource Card}">
+                    <StackPanel><TextBlock Text="Your hardware" Style="{StaticResource CardTitle}"/><StackPanel Name="HwPanel"><TextBlock Text="Reading hardware details..." Style="{StaticResource Label}"/></StackPanel></StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                      <TextBlock Text="Quick actions" Style="{StaticResource CardTitle}"/>
+                      <WrapPanel>
+                        <Button Name="QuickRecommendedBtn" Content="Pick recommended tweaks" Style="{StaticResource Primary}"/>
+                        <Button Name="QuickBoostBtn" Content="Turn on Game Boost"/>
+                        <Button Name="QuickCleanBtn" Content="Clean temporary files"/>
+                        <Button Name="QuickRestoreBtn" Content="Create restore point"/>
+                      </WrapPanel>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <Border Style="{StaticResource Card}">
+                    <StackPanel><TextBlock Text="Storage" Style="{StaticResource CardTitle}"/><StackPanel Name="DrivesPanel"/></StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}">
+                    <StackPanel><TextBlock Text="Busiest apps right now" Style="{StaticResource CardTitle}"/><StackPanel Name="TopPanel"><TextBlock Text="Measuring..." Style="{StaticResource Label}"/></StackPanel></StackPanel>
+                  </Border>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <!-- 1 Tweaks -->
+        <TabItem>
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,14,6">
+              <DockPanel Margin="0,0,0,10">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <CheckBox Name="ShowSafe" Content="Safe" IsChecked="True" Margin="16,0,0,0"/>
+                  <CheckBox Name="ShowModerate" Content="Moderate" IsChecked="True" Margin="16,0,0,0"/>
+                  <CheckBox Name="ShowAdvanced" Content="Advanced" IsChecked="True" Margin="16,0,0,0"/>
+                </StackPanel>
+                <Grid MaxWidth="380" HorizontalAlignment="Left" Width="380">
+                  <TextBox Name="TweakSearch"/>
+                  <TextBlock Name="TweakSearchHint" Text="Search tweaks" Foreground="#5F6776" Margin="11,7,0,0" IsHitTestVisible="False"/>
+                </Grid>
+              </DockPanel>
+              <WrapPanel Name="CategoryChips" Margin="0,0,0,6"/>
+              <WrapPanel>
+                <Button Name="SelectRecommendedBtn" Content="Select recommended"/>
+                <Button Name="ClearTweaksBtn" Content="Clear selection"/>
+                <Button Name="ApplyTweaksBtn" Content="Apply selected" Style="{StaticResource Primary}"/>
+                <Button Name="UndoTweaksBtn" Content="Undo selected"/>
+                <TextBlock Name="TweakCount" VerticalAlignment="Center" Style="{StaticResource Label}" FontSize="13" Margin="6,0,0,8"/>
+              </WrapPanel>
+            </StackPanel>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0"><StackPanel Name="TweakPanel"/></ScrollViewer>
+          </DockPanel>
+        </TabItem>
+
+        <!-- 2 Debloat -->
+        <TabItem>
+          <DockPanel>
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,14,6">
               <Button Name="RefreshAppxBtn" Content="Refresh"/>
               <Button Name="SelectSafeBloatBtn" Content="Select safe to remove"/>
               <Button Name="RemoveBloatBtn" Content="Remove selected" Style="{StaticResource Primary}"/>
               <Button Name="ReinstallBloatBtn" Content="Reinstall selected"/>
-              <CheckBox Name="DeprovisionCheck" Content="Also remove for new user accounts" Margin="4,0,0,0"/>
+              <CheckBox Name="DeprovisionCheck" Content="Also remove for new user accounts" Margin="8,8,0,8"/>
             </WrapPanel>
-          </StackPanel>
-          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="BloatPanel"/></ScrollViewer>
-        </DockPanel>
-      </TabItem>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0"><StackPanel Name="BloatPanel"/></ScrollViewer>
+          </DockPanel>
+        </TabItem>
 
-      <TabItem Header="Install apps">
-        <DockPanel Margin="16">
-          <StackPanel DockPanel.Dock="Top">
-            <TextBlock Name="WingetNote" TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,10"
-                       Text="Installs the official packages with winget. Tick apps, then Install."/>
-            <WrapPanel Margin="0,0,0,10">
-              <TextBox Name="AppSearch" Width="240" Margin="0,0,12,0" ToolTip="Search apps"/>
-              <Button Name="CheckInstalledBtn" Content="Check what's installed"/>
-              <Button Name="InstallAppsBtn" Content="Install selected" Style="{StaticResource Primary}"/>
-              <Button Name="UninstallAppsBtn" Content="Uninstall selected"/>
-              <Button Name="UpgradeAllBtn" Content="Update all apps"/>
-              <Button Name="ClearAppsBtn" Content="Clear selection"/>
-            </WrapPanel>
-          </StackPanel>
-          <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="AppPanel"/></ScrollViewer>
-        </DockPanel>
-      </TabItem>
-
-      <TabItem Header="Game Boost">
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
-          <StackPanel Margin="16">
-            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}"
-                       Text="An automatic game mode. While it's on, WhyWeTweakin watches for a game to start (anything in your Steam, Epic, Xbox, EA, Ubisoft, GOG, Battle.net or Riot folders, plus games you add below), gives it the PC's attention while it runs, and puts everything back the moment you close it. Leave this window open or minimized while you play."/>
-            <StackPanel Orientation="Horizontal" Margin="0,14,0,16">
-              <Button Name="BoostToggleBtn" Content="Turn on Game Boost" Style="{StaticResource Primary}" Padding="18,8"/>
-              <TextBlock Name="BoostStatus" Text="Off" FontSize="14" VerticalAlignment="Center" Margin="8,0,0,0"/>
+        <!-- 3 Apps -->
+        <TabItem>
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="0,0,14,6">
+              <TextBlock Name="WingetNote" TextWrapping="Wrap" Style="{StaticResource Label}" FontSize="13" Margin="0,0,0,10" Visibility="Collapsed"/>
+              <Grid Width="380" HorizontalAlignment="Left" Margin="0,0,0,10">
+                <TextBox Name="AppSearch"/>
+                <TextBlock Name="AppSearchHint" Text="Search apps" Foreground="#5F6776" Margin="11,7,0,0" IsHitTestVisible="False"/>
+              </Grid>
+              <WrapPanel>
+                <Button Name="CheckInstalledBtn" Content="Check what's installed"/>
+                <Button Name="InstallAppsBtn" Content="Install selected" Style="{StaticResource Primary}"/>
+                <Button Name="UninstallAppsBtn" Content="Uninstall selected"/>
+                <Button Name="UpgradeAllBtn" Content="Update all apps"/>
+                <Button Name="ClearAppsBtn" Content="Clear selection"/>
+              </WrapPanel>
             </StackPanel>
-            <TextBlock Text="While a game is running" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
-            <CheckBox Name="BoostPriority" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Give the game High CPU priority (some anti-cheats don't allow this; it is skipped then)."/></CheckBox>
-            <CheckBox Name="BoostBackground" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Lower apps that keep using the CPU in the background. Voice chat, music, recording, overlays, launchers and anti-cheat are never touched."/></CheckBox>
-            <CheckBox Name="BoostPower" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Switch to a high-performance power plan, and back to yours afterwards."/></CheckBox>
-            <CheckBox Name="BoostTimer" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Hold the system timer at 0.5 ms for steadier frame pacing. On Windows 11 also apply the 'Let timer requests apply system-wide' tweak (Gaming)."/></CheckBox>
-            <CheckBox Name="BoostStandby" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Clear standby memory when a game starts. Helps PCs with 16 GB of RAM or less that stutter after long sessions."/></CheckBox>
-            <TextBlock Text="Extra games" FontSize="15" FontWeight="SemiBold" Margin="0,16,0,4"/>
-            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Text="For games installed somewhere else, type their .exe names separated by commas, for example: javaw.exe, osu!.exe"/>
-            <TextBox Name="BoostCustom" Margin="0,6,0,0" MaxWidth="640" HorizontalAlignment="Left" MinWidth="400"/>
-          </StackPanel>
-        </ScrollViewer>
-      </TabItem>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0"><StackPanel Name="AppPanel"/></ScrollViewer>
+          </DockPanel>
+        </TabItem>
 
-      <TabItem Header="Startup apps">
-        <DockPanel Margin="16">
-          <StackPanel DockPanel.Dock="Top">
-            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Margin="0,0,0,10"
-                       Text="Programs that start when you sign in. Disabling uses the same switch as Task Manager, so nothing is deleted and you can turn it back on any time."/>
-            <WrapPanel Margin="0,0,0,10">
+        <!-- 4 Game Boost -->
+        <TabItem>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0">
+            <StackPanel>
+              <Border Name="BoostHero" Style="{StaticResource Card}" Padding="22,20" BorderBrush="#222731">
+                <Grid>
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <Border Name="BoostBadge" Width="56" Height="56" CornerRadius="28" Background="#232833" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="18,0,12,0" VerticalAlignment="Center">
+                    <TextBlock Name="BoostStatus" Text="Off" FontSize="20" FontWeight="SemiBold"/>
+                    <TextBlock Name="BoostSub" Style="{StaticResource Label}" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0"
+                               Text="Turn it on and leave WhyWeTweakin open (minimized is fine). It spots your game, gives it the PC's attention, and puts everything back when you close it."/>
+                  </StackPanel>
+                  <Button Grid.Column="2" Name="BoostToggleBtn" Content="Turn on" Style="{StaticResource Primary}" Padding="26,11" FontSize="14" Margin="0" VerticalAlignment="Center"/>
+                </Grid>
+              </Border>
+              <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="14"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <StackPanel>
+                  <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                      <TextBlock Text="Right now" Style="{StaticResource CardTitle}"/>
+                      <StackPanel Name="BoostNowPanel"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                      <DockPanel Margin="0,0,0,10">
+                        <Button DockPanel.Dock="Right" Name="BoostForgetBtn" Content="Forget" Padding="10,4" Margin="0"/>
+                        <TextBlock Text="What it has learned" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                      </DockPanel>
+                      <TextBlock Name="BoostLearnedText" Style="{StaticResource Label}" FontSize="13" TextWrapping="Wrap"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                      <TextBlock Text="Recent sessions" Style="{StaticResource CardTitle}"/>
+                      <StackPanel Name="BoostHistoryPanel"/>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                      <TextBlock Text="While a game is running" Style="{StaticResource CardTitle}"/>
+                      <CheckBox Name="BoostPriority" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Give the game High CPU priority (skipped when its anti-cheat doesn't allow it)."/></CheckBox>
+                      <CheckBox Name="BoostBackground" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Lower apps that keep using the CPU in the background. Voice chat, music, recording, overlays, launchers and anti-cheat are never touched."/></CheckBox>
+                      <CheckBox Name="BoostLearn" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Learn which apps slow each game down, and lower them the moment that game starts next time."/></CheckBox>
+                      <CheckBox Name="BoostPower" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Switch to a high-performance power plan, and back to yours afterwards."/></CheckBox>
+                      <CheckBox Name="BoostTimer" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Hold the system timer at 0.5 ms for steadier frame pacing."/></CheckBox>
+                      <CheckBox Name="BoostStandby" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Clear standby memory when a game starts. Helps PCs with 16 GB of RAM or less."/></CheckBox>
+                      <TextBlock Text="Extra games" FontSize="14" FontWeight="SemiBold" Margin="0,14,0,4"/>
+                      <TextBlock TextWrapping="Wrap" Style="{StaticResource Label}" Text="Games are found in your Steam, Epic, Xbox, EA, Ubisoft, GOG, Battle.net and Riot folders. For others, type their .exe names separated by commas, for example: javaw.exe, osu!.exe"/>
+                      <TextBox Name="BoostCustom" Margin="0,8,0,0"/>
+                    </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                      <TextBlock Text="Autopilot" Style="{StaticResource CardTitle}"/>
+                      <CheckBox Name="BoostAutoOn" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Turn Game Boost on by itself whenever WhyWeTweakin opens."/></CheckBox>
+                      <CheckBox Name="BoostSignIn" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Open WhyWeTweakin minimized when I sign in to Windows, without an admin prompt."/></CheckBox>
+                      <TextBlock Name="BoostSignInNote" Style="{StaticResource Label}" TextWrapping="Wrap" Margin="28,2,0,0"/>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+
+        <!-- 5 Startup -->
+        <TabItem>
+          <DockPanel Margin="0,0,14,14">
+            <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,6">
               <Button Name="RefreshStartupBtn" Content="Refresh"/>
               <Button Name="DisableStartupBtn" Content="Disable selected" Style="{StaticResource Primary}"/>
               <Button Name="EnableStartupBtn" Content="Enable selected"/>
               <Button Name="OpenStartupLocationBtn" Content="Open file location"/>
               <Button Name="TaskManagerBtn" Content="Open Task Manager"/>
             </WrapPanel>
-          </StackPanel>
-          <ListView Name="StartupList" Background="#1E2128" Foreground="#E6E8EE" BorderBrush="#2C303A" SelectionMode="Extended">
-            <ListView.View>
-              <GridView>
-                <GridViewColumn Header="Name" Width="230" DisplayMemberBinding="{Binding Name}"/>
-                <GridViewColumn Header="Status" Width="80" DisplayMemberBinding="{Binding Status}"/>
-                <GridViewColumn Header="Type" Width="120" DisplayMemberBinding="{Binding Kind}"/>
-                <GridViewColumn Header="Scope" Width="140" DisplayMemberBinding="{Binding Scope}"/>
-                <GridViewColumn Header="Command" Width="440" DisplayMemberBinding="{Binding Command}"/>
-              </GridView>
-            </ListView.View>
-          </ListView>
+            <Border CornerRadius="12" Background="#181C23" BorderBrush="#222731" BorderThickness="1" Padding="2">
+              <ListView Name="StartupList" Background="Transparent" Foreground="#E8EAEF" BorderThickness="0" SelectionMode="Extended">
+                <ListView.View>
+                  <GridView>
+                    <GridViewColumn Header="Name" Width="230" DisplayMemberBinding="{Binding Name}"/>
+                    <GridViewColumn Header="Status" Width="90" DisplayMemberBinding="{Binding Status}"/>
+                    <GridViewColumn Header="Type" Width="120" DisplayMemberBinding="{Binding Kind}"/>
+                    <GridViewColumn Header="Scope" Width="130" DisplayMemberBinding="{Binding Scope}"/>
+                    <GridViewColumn Header="Command" Width="460" DisplayMemberBinding="{Binding Command}"/>
+                  </GridView>
+                </ListView.View>
+              </ListView>
+            </Border>
+          </DockPanel>
+        </TabItem>
+
+        <!-- 6 Settings -->
+        <TabItem>
+          <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0">
+            <StackPanel MaxWidth="820" HorizontalAlignment="Left">
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Updates" Style="{StaticResource CardTitle}"/>
+                  <CheckBox Name="SettingCheckUpdates" Margin="0,2,0,12"><TextBlock TextWrapping="Wrap" Text="Check for a new version when WhyWeTweakin opens. You always choose whether to update."/></CheckBox>
+                  <WrapPanel>
+                    <Button Name="CheckUpdatesBtn" Content="Check now"/>
+                    <TextBlock Name="UpdateStatusText" Style="{StaticResource Label}" FontSize="13" VerticalAlignment="Center" Margin="6,0,0,8"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="Your data" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Name="DataDirText" Style="{StaticResource Label}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                  <WrapPanel>
+                    <Button Name="OpenDataBtn" Content="Open folder"/>
+                    <Button Name="ToggleLogBtn" Content="Show activity log"/>
+                  </WrapPanel>
+                </StackPanel>
+              </Border>
+              <Border Style="{StaticResource Card}">
+                <StackPanel>
+                  <TextBlock Text="About" Style="{StaticResource CardTitle}"/>
+                  <TextBlock Name="AboutText" Style="{StaticResource Label}" FontSize="13" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                  <WrapPanel><Button Name="OpenRepoBtn" Content="Project page"/><Button Name="OpenTweakListBtn" Content="Full tweak list"/></WrapPanel>
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </TabItem>
+      </TabControl>
+
+      <Border Grid.Row="3" Background="#12151B" BorderBrush="#20252E" BorderThickness="0,1,0,0">
+        <DockPanel>
+          <DockPanel DockPanel.Dock="Top" Margin="32,7,32,7">
+            <Button DockPanel.Dock="Right" Name="ActivityToggle" Content="Show activity" Style="{StaticResource Side}" Padding="10,3" Margin="0"/>
+            <TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" Foreground="#5F6776" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <TextBlock Name="LastLogText" Foreground="#8F97A6" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+          </DockPanel>
+          <TextBox Name="LogBox" Visibility="Collapsed" Height="160" IsReadOnly="True" BorderThickness="0" Background="#0F1115" Foreground="#C5CAD3"
+                   FontFamily="Consolas" FontSize="12" Margin="24,0,24,10" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
         </DockPanel>
-      </TabItem>
-    </TabControl>
-  </DockPanel>
+      </Border>
+    </Grid>
+  </Grid>
 </Window>
 '@
 
 function New-WwtBrush { param([string]$Hex) return (New-Object System.Windows.Media.BrushConverter).ConvertFromString($Hex) }
 
-$script:RiskColors = @{ safe = '#2F7D52'; moderate = '#A0701A'; advanced = '#A63D3D' }
+$script:RiskColors = @{ safe = '#173626'; moderate = '#3A2D12'; advanced = '#3D1C1C' }
+$script:RiskText = @{ safe = '#6EE7A0'; moderate = '#F5C062'; advanced = '#FF8A80' }
 $script:RiskLabels = @{ safe = 'Safe'; moderate = 'Moderate'; advanced = 'Advanced' }
 $script:RiskOrder = @{ safe = 0; moderate = 1; advanced = 2 }
+$script:PageInfo = @(
+    @{ Nav = 'NavHome'; Title = 'Home'; Sub = 'How your PC is doing right now.' },
+    @{ Nav = 'NavTweaks'; Title = 'Tweaks'; Sub = 'Performance, privacy, gaming and interface settings. Every one can be undone.' },
+    @{ Nav = 'NavDebloat'; Title = 'Debloat'; Sub = 'Remove built-in Store apps. Apps with a Store link can be put back with Reinstall.' },
+    @{ Nav = 'NavApps'; Title = 'Install apps'; Sub = 'Install, update or remove common apps with winget, using the official packages.' },
+    @{ Nav = 'NavBoost'; Title = 'Game Boost'; Sub = 'An automatic game mode that learns what slows your games down.' },
+    @{ Nav = 'NavStartup'; Title = 'Startup apps'; Sub = 'Programs that start when you sign in. Disabling uses the same switch as Task Manager.' },
+    @{ Nav = 'NavSettings'; Title = 'Settings'; Sub = 'Updates, your data, and about.' }
+)
 
 function New-WwtPill {
-    param([string]$Text, [string]$Color, [string]$Foreground = '#FFFFFF')
+    param([string]$Text, [string]$Color, [string]$Foreground = '#C9CFDA')
     $b = New-Object System.Windows.Controls.Border
     $b.Background = New-WwtBrush $Color
     $b.CornerRadius = New-Object System.Windows.CornerRadius 9
-    $b.Padding = New-Object System.Windows.Thickness 8, 1, 8, 1
+    $b.Padding = New-Object System.Windows.Thickness 8, 1, 8, 2
     $b.Margin = New-Object System.Windows.Thickness 8, 0, 0, 0
     $b.VerticalAlignment = 'Center'
     $tb = New-Object System.Windows.Controls.TextBlock
@@ -1220,13 +1758,20 @@ function New-WwtPill {
     return $b
 }
 
+function New-WwtRiskPill { param([string]$Risk) return (New-WwtPill $script:RiskLabels[$Risk] $script:RiskColors[$Risk] $script:RiskText[$Risk]) }
+
+function New-WwtText {
+    param([string]$Text, [string]$Color = '#E8EAEF', [double]$Size = 13, [string]$Weight = 'Normal')
+    $tb = New-Object System.Windows.Controls.TextBlock
+    $tb.Text = $Text; $tb.Foreground = New-WwtBrush $Color; $tb.FontSize = $Size; $tb.FontWeight = $Weight
+    $tb.TextWrapping = 'Wrap'
+    return $tb
+}
+
 function New-WwtRow {
     param([string]$Title, [string]$Description, [object[]]$Pills)
     $check = New-Object System.Windows.Controls.CheckBox
-    $check.Margin = New-Object System.Windows.Thickness 0, 0, 0, 0
-    $check.VerticalContentAlignment = 'Top'
     $stack = New-Object System.Windows.Controls.StackPanel
-    $stack.Margin = New-Object System.Windows.Thickness 6, -2, 0, 0
     $head = New-Object System.Windows.Controls.WrapPanel
     $name = New-Object System.Windows.Controls.TextBlock
     $name.Text = $Title; $name.FontWeight = 'SemiBold'; $name.FontSize = 13.5
@@ -1238,17 +1783,13 @@ function New-WwtRow {
     [void]$head.Children.Add($status)
     [void]$stack.Children.Add($head)
     if ($Description) {
-        $desc = New-Object System.Windows.Controls.TextBlock
-        $desc.Text = $Description; $desc.TextWrapping = 'Wrap'; $desc.Foreground = New-WwtBrush '#9AA1AE'
-        $desc.Margin = New-Object System.Windows.Thickness 0, 2, 0, 0
+        $desc = New-WwtText $Description '#8F97A6' 12.5
+        $desc.Margin = New-Object System.Windows.Thickness 0, 3, 0, 0
         [void]$stack.Children.Add($desc)
     }
     $check.Content = $stack
     $border = New-Object System.Windows.Controls.Border
-    $border.Padding = New-Object System.Windows.Thickness 10, 8, 10, 8
-    $border.Margin = New-Object System.Windows.Thickness 0, 0, 0, 4
-    $border.CornerRadius = New-Object System.Windows.CornerRadius 6
-    $border.Background = New-WwtBrush '#23262E'
+    $border.Style = $script:ui.Window.FindResource('Row')
     $border.Child = $check
     return @{ Border = $border; Check = $check; Status = $status; Name = $name }
 }
@@ -1256,16 +1797,244 @@ function New-WwtRow {
 function New-WwtHeader {
     param([string]$Text, [string]$Sub)
     $sp = New-Object System.Windows.Controls.StackPanel
-    $sp.Margin = New-Object System.Windows.Thickness 0, 14, 0, 6
-    $tb = New-Object System.Windows.Controls.TextBlock
-    $tb.Text = $Text; $tb.FontSize = 16; $tb.FontWeight = 'SemiBold'
-    [void]$sp.Children.Add($tb)
-    if ($Sub) {
-        $s = New-Object System.Windows.Controls.TextBlock
-        $s.Text = $Sub; $s.Foreground = New-WwtBrush '#9AA1AE'; $s.TextWrapping = 'Wrap'
-        [void]$sp.Children.Add($s)
-    }
+    $sp.Margin = New-Object System.Windows.Thickness 2, 16, 0, 8
+    [void]$sp.Children.Add((New-WwtText $Text '#E8EAEF' 16 'SemiBold'))
+    if ($Sub) { [void]$sp.Children.Add((New-WwtText $Sub '#8F97A6' 12.5)) }
     return $sp
+}
+
+function New-WwtKeyValue {
+    param([string]$Key, [string]$Value)
+    $g = New-Object System.Windows.Controls.Grid
+    $g.Margin = New-Object System.Windows.Thickness 0, 0, 0, 8
+    $c1 = New-Object System.Windows.Controls.ColumnDefinition; $c1.Width = New-Object System.Windows.GridLength 120
+    $c2 = New-Object System.Windows.Controls.ColumnDefinition
+    $g.ColumnDefinitions.Add($c1); $g.ColumnDefinitions.Add($c2)
+    $k = New-WwtText $Key '#8F97A6' 13
+    $v = New-WwtText $Value '#E8EAEF' 13
+    [System.Windows.Controls.Grid]::SetColumn($v, 1)
+    [void]$g.Children.Add($k); [void]$g.Children.Add($v)
+    return $g
+}
+
+function New-WwtMeter {
+    param([double]$Value, [string]$Color)
+    $bar = New-Object System.Windows.Controls.ProgressBar
+    $bar.Style = $script:ui.Window.FindResource('Meter')
+    $bar.Value = $Value
+    if ($Color) { $bar.Foreground = New-WwtBrush $Color }
+    return $bar
+}
+
+function Format-WwtBytes {
+    param([double]$Bytes, [int]$Digits = 1)
+    $units = 'B', 'KB', 'MB', 'GB', 'TB'
+    $i = 0
+    while ($Bytes -ge 1024 -and $i -lt $units.Count - 1) { $Bytes /= 1024; $i++ }
+    if ($i -eq 0) { return "$([int]$Bytes) B" }
+    return ("{0:N$Digits} {1}" -f $Bytes, $units[$i])
+}
+
+# ---------------------------------------------------------------- system stats
+function Initialize-WwtStats {
+    if ('WwtStats' -as [type]) { return }
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class WwtStats {
+    [DllImport("kernel32.dll")] static extern bool GetSystemTimes(out long idle, out long kernel, out long user);
+    [StructLayout(LayoutKind.Sequential)]
+    class MemoryStatus {
+        public uint Length; public uint Load; public ulong TotalPhys; public ulong AvailPhys; public ulong TotalPage;
+        public ulong AvailPage; public ulong TotalVirtual; public ulong AvailVirtual; public ulong AvailExtended;
+        public MemoryStatus() { Length = (uint)Marshal.SizeOf(typeof(MemoryStatus)); }
+    }
+    [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx([In, Out] MemoryStatus status);
+    [DllImport("kernel32.dll")] public static extern ulong GetTickCount64();
+    static long lastIdle, lastKernel, lastUser;
+
+    // Percent of CPU time used since the previous call (-1 on the first call).
+    public static double Cpu() {
+        long idle, kernel, user;
+        if (!GetSystemTimes(out idle, out kernel, out user)) return -1;
+        long di = idle - lastIdle, total = (kernel - lastKernel) + (user - lastUser);
+        bool first = lastKernel == 0;
+        lastIdle = idle; lastKernel = kernel; lastUser = user;
+        if (first || total <= 0) return -1;
+        return Math.Max(0, Math.Min(100, (total - di) * 100.0 / total));
+    }
+
+    // Total and available physical memory in bytes.
+    public static ulong[] Memory() {
+        MemoryStatus m = new MemoryStatus();
+        if (!GlobalMemoryStatusEx(m)) return new ulong[] { 0, 0 };
+        return new ulong[] { m.TotalPhys, m.AvailPhys };
+    }
+}
+'@
+}
+
+# Hardware details. Runs in the background once, because the CIM queries take a second or two.
+$script:HardwareWork = {
+    $r = @{}
+    try {
+        $os = Get-CimInstance Win32_OperatingSystem
+        $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+        $caption = ($os.Caption -replace '^Microsoft\s+', '').Trim()
+        if ([int]$os.BuildNumber -ge 22000) { $caption = $caption -replace 'Windows 10', 'Windows 11' }
+        $r.Os = "$caption $($cv.DisplayVersion) (build $($os.BuildNumber).$($cv.UBR))"
+    } catch { }
+    try {
+        $cpu = @(Get-CimInstance Win32_Processor)[0]
+        $r.Cpu = ($cpu.Name -replace '\s+', ' ').Trim()
+        $r.CpuCores = "$($cpu.NumberOfCores) cores, $($cpu.NumberOfLogicalProcessors) threads, up to $([math]::Round($cpu.MaxClockSpeed / 1000, 2)) GHz"
+    } catch { }
+    try {
+        $sticks = @(Get-CimInstance Win32_PhysicalMemory)
+        $total = ($sticks | Measure-Object Capacity -Sum).Sum
+        $speed = ($sticks | ForEach-Object { if ($_.ConfiguredClockSpeed) { $_.ConfiguredClockSpeed } else { $_.Speed } } | Measure-Object -Maximum).Maximum
+        $r.Ram = "$([math]::Round($total / 1GB)) GB ($($sticks.Count) module$(if ($sticks.Count -ne 1) { 's' }))$(if ($speed) { ", $speed MT/s" })"
+    } catch { }
+    try {
+        $vram = @{}
+        foreach ($k in Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}' -ErrorAction SilentlyContinue) {
+            $p = Get-ItemProperty -LiteralPath $k.PSPath -ErrorAction SilentlyContinue
+            if (-not $p -or -not $p.DriverDesc) { continue }
+            $size = $p.'HardwareInformation.qwMemorySize'
+            if (-not $size) { $m = $p.'HardwareInformation.MemorySize'; if ($m -is [byte[]]) { $size = [BitConverter]::ToUInt32($m, 0) } elseif ($m) { $size = [uint32]$m } }
+            if ($size) { $vram[$p.DriverDesc] = [double]$size }
+        }
+        $r.Gpus = @(Get-CimInstance Win32_VideoController | ForEach-Object {
+            $line = $_.Name
+            if ($vram[$_.Name]) { $line += ", $([math]::Round($vram[$_.Name] / 1GB, 1)) GB" }
+            $line
+        })
+        $r.Displays = @(Get-CimInstance Win32_VideoController | Where-Object { $_.CurrentHorizontalResolution } | ForEach-Object {
+            "$($_.CurrentHorizontalResolution) x $($_.CurrentVerticalResolution) at $($_.CurrentRefreshRate) Hz"
+        })
+    } catch { }
+    try { $b = Get-CimInstance Win32_BaseBoard; $r.Board = "$($b.Manufacturer) $($b.Product)".Trim() } catch { }
+    try {
+        $r.Disks = @(Get-PhysicalDisk -ErrorAction Stop | Sort-Object DeviceId | ForEach-Object {
+            $kind = [string]$_.MediaType
+            if ($kind -eq 'Unspecified' -or -not $kind) { $kind = '' }
+            "$($_.FriendlyName), $([math]::Round($_.Size / 1GB)) GB$(if ($kind) { " $kind" }) ($($_.BusType))"
+        })
+    } catch { }
+    $r
+}
+
+# GPU load and the busiest processes, sampled every 2 seconds in the background.
+$script:StatsWork = {
+    $prevGpu = @{}
+    $prevCpu = @{}
+    $prevAt = $null
+    $cores = [Environment]::ProcessorCount
+    while ($WwtSync.StatsRun) {
+        $out = @{}
+        try {
+            $engines = @{}
+            foreach ($e in Get-CimInstance Win32_PerfRawData_GPUPerformanceCounters_GPUEngine -ErrorAction Stop) {
+                $old = $prevGpu[$e.Name]
+                $prevGpu[$e.Name] = @($e.UtilizationPercentage, $e.Timestamp_Sys100NS)
+                if (-not $old) { continue }
+                $dt = [double]$e.Timestamp_Sys100NS - [double]$old[1]
+                if ($dt -le 0) { continue }
+                $key = $e.Name -replace '^pid_\d+_', ''
+                $engines[$key] = [double]$engines[$key] + ([double]$e.UtilizationPercentage - [double]$old[0]) / $dt * 100
+            }
+            if ($engines.Count) { $out.Gpu = [math]::Min(100, [math]::Max(0, ($engines.Values | Measure-Object -Maximum).Maximum)) }
+        } catch { $out.Gpu = $null }
+        $now = Get-Date
+        $rows = New-Object System.Collections.ArrayList
+        $seen = @{}
+        foreach ($p in Get-Process) {
+            if ($p.Id -eq 0) { continue }
+            $t = $null
+            try { $t = $p.TotalProcessorTime.TotalMilliseconds } catch { continue }
+            $seen[$p.Id] = $true
+            $old = $prevCpu[$p.Id]
+            $prevCpu[$p.Id] = $t
+            if ($null -ne $old -and $prevAt) {
+                $pct = ($t - $old) / ($now - $prevAt).TotalMilliseconds / $cores * 100
+                [void]$rows.Add(@{ Name = $p.ProcessName; Cpu = $pct; Mem = $p.WorkingSet64 })
+            }
+        }
+        foreach ($id in @($prevCpu.Keys)) { if (-not $seen[$id]) { $prevCpu.Remove($id) } }
+        if ($prevAt) {
+            $grouped = $rows | Group-Object { $_.Name } | ForEach-Object {
+                @{ Name = $_.Name; Count = $_.Count; Cpu = ($_.Group | ForEach-Object { $_.Cpu } | Measure-Object -Sum).Sum; Mem = ($_.Group | ForEach-Object { $_.Mem } | Measure-Object -Sum).Sum }
+            }
+            $out.Top = @($grouped | Sort-Object { $_.Cpu }, { $_.Mem } -Descending | Select-Object -First 6)
+        }
+        $prevAt = $now
+        $WwtSync.Stats = $out
+        for ($i = 0; $i -lt 4 -and $WwtSync.StatsRun; $i++) { Start-Sleep -Milliseconds 500 }
+    }
+}
+
+# ---------------------------------------------------------------- app settings, updates, sign-in task
+function Get-WwtAppSettings {
+    $s = @{ CheckUpdates = $true; SkipVersion = '' }
+    $file = Join-Path (Get-WwtDataDir) 'settings.json'
+    if (Test-Path -LiteralPath $file) {
+        try { $saved = ConvertTo-WwtHashtable ([IO.File]::ReadAllText($file) | ConvertFrom-Json); foreach ($k in @($saved.Keys)) { $s[$k] = $saved[$k] } } catch { }
+    }
+    return $s
+}
+
+function Save-WwtAppSettings {
+    param([hashtable]$Settings)
+    [IO.File]::WriteAllText((Join-Path (Get-WwtDataDir) 'settings.json'), ($Settings | ConvertTo-Json))
+}
+
+$script:WwtRepo = 'tacobellerontop-sudo/whywetweakin'
+$script:UpdateWork = {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    try {
+        $r = Invoke-RestMethod -Uri "https://api.github.com/repos/$($WwtArgs.Repo)/releases/latest" -Headers @{ 'User-Agent' = 'WhyWeTweakin'; Accept = 'application/vnd.github+json' } -TimeoutSec 15
+        @{ Tag = [string]$r.tag_name; Url = [string]$r.html_url }
+    } catch { @{ Error = $_.Exception.Message } }
+}
+
+function Test-WwtNewerVersion {
+    param([string]$Tag)
+    try { return ([version]($Tag.TrimStart('v', 'V')) -gt [version]$script:WwtVersion) } catch { return $false }
+}
+
+$script:SignInTaskPath = '\WhyWeTweakin\'
+$script:SignInTaskName = 'Open at sign-in'
+
+function Get-WwtLaunchCommand {
+    # How to start this copy of WhyWeTweakin again: the .exe if we came from it, else this script file.
+    if ($env:WWT_APP_EXE -and (Test-Path -LiteralPath $env:WWT_APP_EXE)) { return @{ Exe = $env:WWT_APP_EXE; Args = '-Minimized' } }
+    if ($PSCommandPath -and (Test-Path -LiteralPath $PSCommandPath)) {
+        return @{ Exe = (Join-Path $PSHOME 'powershell.exe'); Args = "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -STA -File `"$PSCommandPath`" -Minimized" }
+    }
+    return $null
+}
+
+function Test-WwtSignInTask {
+    return [bool](Get-ScheduledTask -TaskPath $script:SignInTaskPath -TaskName $script:SignInTaskName -ErrorAction SilentlyContinue)
+}
+
+function Set-WwtSignInTask {
+    param([bool]$Enabled)
+    if (-not $Enabled) {
+        Unregister-ScheduledTask -TaskPath $script:SignInTaskPath -TaskName $script:SignInTaskName -Confirm:$false -ErrorAction SilentlyContinue
+        Write-WwtLog 'WhyWeTweakin will no longer open at sign-in.'
+        return $true
+    }
+    $cmd = Get-WwtLaunchCommand
+    if (-not $cmd) { Write-WwtLog 'Install WhyWeTweakin (or run it from a saved file) to open it at sign-in.' 'WARN'; return $false }
+    $user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    $action = New-ScheduledTaskAction -Execute $cmd.Exe -Argument $cmd.Args
+    $trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+    $principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Highest
+    $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
+    Register-ScheduledTask -TaskPath $script:SignInTaskPath -TaskName $script:SignInTaskName -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
+    Write-WwtLog 'WhyWeTweakin will open minimized when you sign in.' 'OK'
+    return $true
 }
 
 function Show-WwtGui {
@@ -1279,23 +2048,47 @@ function Show-WwtGui {
             $window.Icon = [System.Windows.Interop.Imaging]::CreateBitmapSourceFromHIcon($ico.Handle, [System.Windows.Int32Rect]::Empty, [System.Windows.Media.Imaging.BitmapSizeOptions]::FromEmptyOptions())
         } catch { }
     }
+    if ($Minimized) { $window.WindowState = 'Minimized' }
     $script:ui = @{ Window = $window }
     foreach ($n in $xml.SelectNodes('//*[@Name]')) { $nm = $n.GetAttribute('Name'); $script:ui[$nm] = $window.FindName($nm) }
     $ui = $script:ui
-    $ui.SubTitle.Text = "Version $script:WwtVersion. Debloat, tune and tidy Windows. Every tweak can be undone."
+    $ui.VersionText.Text = "Version $script:WwtVersion"
+    $ui.DataDirText.Text = "Undo data, settings and a log are kept in $(Get-WwtDataDir). Keep this folder: it is how WhyWeTweakin puts your settings back."
+    $ui.AboutText.Text = "WhyWeTweakin $script:WwtVersion. $($script:AllTweaks.Count) tweaks, $(@($script:DebloatConfig.packages).Count) removable Store apps and $(@($script:AppConfig.apps).Count) apps to install. The tweak list was gathered from Chris Titus Tech's WinUtil and FrozenTweaks. WhyWeTweakin is independent and not affiliated with either."
 
-    $global:WwtSync = [hashtable]::Synchronized(@{ Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]' })
+    $global:WwtSync = [hashtable]::Synchronized(@{ Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'; StatsRun = $true })
     $script:Job = $null
+    $script:Background = New-Object System.Collections.ArrayList
     $script:ActionButtons = @('RestorePointBtn', 'UndoAllBtn', 'ApplyTweaksBtn', 'UndoTweaksBtn', 'RefreshAppxBtn', 'RemoveBloatBtn',
         'ReinstallBloatBtn', 'CheckInstalledBtn', 'InstallAppsBtn', 'UninstallAppsBtn', 'UpgradeAllBtn', 'RefreshStartupBtn',
-        'DisableStartupBtn', 'EnableStartupBtn') | ForEach-Object { $ui[$_] }
+        'DisableStartupBtn', 'EnableStartupBtn', 'QuickCleanBtn', 'QuickRestoreBtn') | ForEach-Object { $ui[$_] }
+
+    # ------------------------------------------------------------ navigation
+    function script:Set-WwtPage {
+        param([int]$Index)
+        $info = $script:PageInfo[$Index]
+        $script:ui.Tabs.SelectedIndex = $Index
+        $script:ui.PageTitle.Text = $info.Title
+        $script:ui.PageSub.Text = $info.Sub
+        if (-not $script:ui[$info.Nav].IsChecked) { $script:ui[$info.Nav].IsChecked = $true }
+    }
+    for ($i = 0; $i -lt $script:PageInfo.Count; $i++) {
+        $nav = $ui[$script:PageInfo[$i].Nav]
+        $nav.Add_Checked({ param($s, $e) for ($j = 0; $j -lt $script:PageInfo.Count; $j++) { if ($script:ui[$script:PageInfo[$j].Nav] -eq $s) { Set-WwtPage $j } } })
+    }
+    Set-WwtPage 0
+
+    function script:Set-WwtLogVisible {
+        param([bool]$Visible)
+        if ($Visible) { $script:ui.LogBox.Visibility = 'Visible'; $script:ui.ActivityToggle.Content = 'Hide activity'; $script:ui.ToggleLogBtn.Content = 'Hide activity log' }
+        else { $script:ui.LogBox.Visibility = 'Collapsed'; $script:ui.ActivityToggle.Content = 'Show activity'; $script:ui.ToggleLogBtn.Content = 'Show activity log' }
+    }
+    $ui.ActivityToggle.Add_Click({ Set-WwtLogVisible ($script:ui.LogBox.Visibility -ne 'Visible') })
+    $ui.ToggleLogBtn.Add_Click({ Set-WwtLogVisible ($script:ui.LogBox.Visibility -ne 'Visible') })
 
     # ------------------------------------------------------------ background jobs
-    function script:Start-WwtJob {
-        param([string]$Title, [scriptblock]$Work, [hashtable]$Arguments, [scriptblock]$OnDone)
-        if ($script:Job) { [void][System.Windows.MessageBox]::Show('Please wait for the current task to finish.', 'WhyWeTweakin'); return }
-        foreach ($b in $script:ActionButtons) { $b.IsEnabled = $false }
-        $script:ui.BusyText.Text = "Working: $Title"
+    function script:New-WwtRunspace {
+        param([scriptblock]$Work, [hashtable]$Arguments, [switch]$Engine)
         $rs = [runspacefactory]::CreateRunspace()
         $rs.ApartmentState = 'STA'
         $rs.Open()
@@ -1304,48 +2097,239 @@ function Show-WwtGui {
         $rs.SessionStateProxy.SetVariable('WwtArgs', $Arguments)
         $ps = [powershell]::Create()
         $ps.Runspace = $rs
-        [void]$ps.AddScript(". ([scriptblock]::Create(`$WwtEngineText))`n" + $Work.ToString())
-        $script:Job = @{ PS = $ps; RS = $rs; Handle = $ps.BeginInvoke(); OnDone = $OnDone }
+        $text = $Work.ToString()
+        if ($Engine) { $text = ". ([scriptblock]::Create(`$WwtEngineText))`n" + $text }
+        [void]$ps.AddScript($text)
+        return @{ PS = $ps; RS = $rs; Handle = $ps.BeginInvoke() }
+    }
+
+    # One task at a time for anything that changes the PC; the buttons are disabled meanwhile.
+    function script:Start-WwtJob {
+        param([string]$Title, [scriptblock]$Work, [hashtable]$Arguments, [scriptblock]$OnDone)
+        if ($script:Job) { [void][System.Windows.MessageBox]::Show('Please wait for the current task to finish.', 'WhyWeTweakin'); return }
+        foreach ($b in $script:ActionButtons) { $b.IsEnabled = $false }
+        $script:ui.BusyText.Text = $Title
+        $script:ui.BusyPill.Visibility = 'Visible'
+        $script:Job = New-WwtRunspace -Work $Work -Arguments $Arguments -Engine
+        $script:Job.OnDone = $OnDone
+    }
+
+    # Read-only work (hardware details, update check) that can run alongside anything else.
+    function script:Start-WwtBackground {
+        param([scriptblock]$Work, [hashtable]$Arguments, [scriptblock]$OnDone)
+        $b = New-WwtRunspace -Work $Work -Arguments $Arguments
+        $b.OnDone = $OnDone
+        [void]$script:Background.Add($b)
+    }
+
+    function script:Complete-WwtRunspace {
+        param($Item)
+        $result = $null
+        try { $result = $Item.PS.EndInvoke($Item.Handle) } catch { $global:WwtSync.Log.Enqueue("[error] $($_.Exception.Message)") }
+        foreach ($e in $Item.PS.Streams.Error) { $global:WwtSync.Log.Enqueue("[error] $e") }
+        $Item.PS.Dispose(); $Item.RS.Close()
+        if ($Item.OnDone) { try { & $Item.OnDone $result } catch { $global:WwtSync.Log.Enqueue("[error] $($_.Exception.Message)") } }
     }
 
     $timer = New-Object System.Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(200)
     $timer.Add_Tick({
         $line = $null
+        $last = $null
         $sb = New-Object System.Text.StringBuilder
-        while ($global:WwtSync.Log.TryDequeue([ref]$line)) { [void]$sb.AppendLine($line) }
-        if ($sb.Length) { $script:ui.LogBox.AppendText($sb.ToString()); $script:ui.LogBox.ScrollToEnd() }
+        while ($global:WwtSync.Log.TryDequeue([ref]$line)) { [void]$sb.AppendLine($line); $last = $line }
+        if ($sb.Length) { $script:ui.LogBox.AppendText($sb.ToString()); $script:ui.LogBox.ScrollToEnd(); $script:ui.LastLogText.Text = $last }
         $job = $script:Job
         if ($job -and $job.Handle.IsCompleted) {
-            $result = $null
-            try { $result = $job.PS.EndInvoke($job.Handle) } catch { $global:WwtSync.Log.Enqueue("[error] $($_.Exception.Message)") }
-            foreach ($e in $job.PS.Streams.Error) { $global:WwtSync.Log.Enqueue("[error] $e") }
-            $job.PS.Dispose(); $job.RS.Close()
             $script:Job = $null
             foreach ($b in $script:ActionButtons) { $b.IsEnabled = $true }
-            $script:ui.BusyText.Text = ''
-            if ($job.OnDone) { try { & $job.OnDone $result } catch { $global:WwtSync.Log.Enqueue("[error] $($_.Exception.Message)") } }
+            $script:ui.BusyPill.Visibility = 'Collapsed'
+            Complete-WwtRunspace $job
+        }
+        foreach ($b in @($script:Background)) {
+            if ($b.Handle.IsCompleted) { $script:Background.Remove($b); Complete-WwtRunspace $b }
         }
     })
     $timer.Start()
 
-    # ------------------------------------------------------------ tweaks tab
+    # ------------------------------------------------------------ home: live stats
+    Initialize-WwtStats
+    $script:History = @{ Cpu = New-Object System.Collections.ArrayList; Mem = New-Object System.Collections.ArrayList; Gpu = New-Object System.Collections.ArrayList; Net = New-Object System.Collections.ArrayList }
+    $script:NetPrev = $null
+    $ui.PcName.Text = $env:COMPUTERNAME
+    $ui.CpuSub.Text = "$([Environment]::ProcessorCount) threads"
+
+    function script:Add-WwtSample {
+        param([string]$Key, [double]$Value)
+        $list = $script:History[$Key]
+        [void]$list.Add($Value)
+        while ($list.Count -gt 60) { $list.RemoveAt(0) }
+    }
+
+    function script:Update-WwtChart {
+        param([string]$Key, $Canvas, $Line, [double]$Max = 100)
+        $w = $Canvas.ActualWidth; $h = $Canvas.ActualHeight
+        if ($w -le 0) { return }
+        $vals = $script:History[$Key]
+        $pts = New-Object System.Windows.Media.PointCollection
+        $step = $w / 59
+        $x = $w - ($vals.Count - 1) * $step
+        foreach ($v in $vals) {
+            $y = $h - 2 - [math]::Min(1, $v / $Max) * ($h - 4)
+            $pts.Add((New-Object System.Windows.Point $x, $y))
+            $x += $step
+        }
+        $Line.Points = $pts
+    }
+
+    function script:Get-WwtNetBytes {
+        $rx = 0.0; $tx = 0.0
+        foreach ($n in [System.Net.NetworkInformation.NetworkInterface]::GetAllNetworkInterfaces()) {
+            if ($n.OperationalStatus -ne 'Up' -or $n.NetworkInterfaceType -eq 'Loopback' -or $n.NetworkInterfaceType -eq 'Tunnel') { continue }
+            try { $st = $n.GetIPStatistics(); $rx += $st.BytesReceived; $tx += $st.BytesSent } catch { }
+        }
+        return @{ Rx = $rx; Tx = $tx; At = Get-Date }
+    }
+
+    function script:Update-WwtLiveStats {
+        $u = $script:ui
+        $cpu = [WwtStats]::Cpu()
+        if ($cpu -ge 0) { $u.CpuValue.Text = ('{0:0}%' -f $cpu); Add-WwtSample Cpu $cpu }
+        $mem = [WwtStats]::Memory()
+        if ($mem[0] -gt 0) {
+            $used = [double]$mem[0] - [double]$mem[1]
+            $pct = $used / [double]$mem[0] * 100
+            $u.MemValue.Text = ('{0:0}%' -f $pct)
+            $u.MemSub.Text = "$(Format-WwtBytes $used) of $(Format-WwtBytes ([double]$mem[0]) 0) in use"
+            Add-WwtSample Mem $pct
+        }
+        $stats = $global:WwtSync.Stats
+        if ($stats -and $null -ne $stats.Gpu) { $u.GpuValue.Text = ('{0:0}%' -f $stats.Gpu); Add-WwtSample Gpu $stats.Gpu }
+        $net = Get-WwtNetBytes
+        if ($script:NetPrev) {
+            $secs = ($net.At - $script:NetPrev.At).TotalSeconds
+            if ($secs -gt 0) {
+                $down = [math]::Max(0, ($net.Rx - $script:NetPrev.Rx) / $secs)
+                $up = [math]::Max(0, ($net.Tx - $script:NetPrev.Tx) / $secs)
+                $u.NetValue.Text = "$(Format-WwtBytes $down)/s"
+                $u.NetSub.Text = "Download. Upload $(Format-WwtBytes $up)/s"
+                Add-WwtSample Net ($down + $up)
+            }
+        }
+        $script:NetPrev = $net
+        $uptime = [TimeSpan]::FromMilliseconds([WwtStats]::GetTickCount64())
+        $u.UptimeText.Text = "Up for $(if ($uptime.Days) { "$($uptime.Days) d " })$($uptime.Hours) h $($uptime.Minutes) min"
+        if ($u.Tabs.SelectedIndex -eq 0) {
+            Update-WwtChart Cpu $u.CpuChart $u.CpuLine
+            Update-WwtChart Mem $u.MemChart $u.MemLine
+            Update-WwtChart Gpu $u.GpuChart $u.GpuLine
+            $netMax = [math]::Max(64KB, (@($script:History.Net) + 0 | Measure-Object -Maximum).Maximum * 1.2)
+            Update-WwtChart Net $u.NetChart $u.NetLine $netMax
+            if ($stats -and $stats.Top) {
+                $u.TopPanel.Children.Clear()
+                foreach ($p in $stats.Top) {
+                    $g = New-WwtKeyValue $p.Name ''
+                    $g.Children[0].Foreground = New-WwtBrush '#E8EAEF'
+                    $g.Children[0].TextTrimming = 'CharacterEllipsis'; $g.Children[0].TextWrapping = 'NoWrap'
+                    $g.ColumnDefinitions[0].Width = New-Object System.Windows.GridLength 1, 'Star'
+                    $g.ColumnDefinitions[1].Width = New-Object System.Windows.GridLength 150
+                    $g.Children[1].Text = ('{0,5:0.0}% CPU   {1}' -f $p.Cpu, (Format-WwtBytes $p.Mem 0))
+                    $g.Children[1].Foreground = New-WwtBrush '#8F97A6'
+                    $g.Children[1].TextAlignment = 'Right'
+                    [void]$u.TopPanel.Children.Add($g)
+                }
+            }
+        }
+    }
+
+    function script:Update-WwtDrives {
+        $panel = $script:ui.DrivesPanel
+        $panel.Children.Clear()
+        foreach ($d in [IO.DriveInfo]::GetDrives()) {
+            if ($d.DriveType -ne 'Fixed' -or -not $d.IsReady) { continue }
+            $used = $d.TotalSize - $d.TotalFreeSpace
+            $pct = $used / [double]$d.TotalSize * 100
+            $label = $d.Name.TrimEnd('\')
+            if ($d.VolumeLabel) { $label += "  $($d.VolumeLabel)" }
+            $g = New-WwtKeyValue $label "$(Format-WwtBytes $d.TotalFreeSpace 0) free of $(Format-WwtBytes $d.TotalSize 0)"
+            $g.Margin = New-Object System.Windows.Thickness 0, 0, 0, 6
+            $g.Children[0].Foreground = New-WwtBrush '#E8EAEF'
+            $g.ColumnDefinitions[0].Width = New-Object System.Windows.GridLength 1, 'Star'
+            $g.ColumnDefinitions[1].Width = [System.Windows.GridLength]::Auto
+            $g.Children[1].Foreground = New-WwtBrush '#8F97A6'
+            [void]$panel.Children.Add($g)
+            $color = '#5B8CFF'
+            if ($pct -ge 90) { $color = '#FF6B6B' } elseif ($pct -ge 75) { $color = '#F5A524' }
+            $m = New-WwtMeter $pct $color
+            $m.Margin = New-Object System.Windows.Thickness 0, 0, 0, 14
+            [void]$panel.Children.Add($m)
+        }
+    }
+
+    function script:Show-WwtHardware {
+        param($Hw)
+        if ($Hw -is [System.Collections.IList]) { $Hw = @($Hw)[0] }
+        $panel = $script:ui.HwPanel
+        $panel.Children.Clear()
+        if (-not $Hw) { [void]$panel.Children.Add((New-WwtText 'Could not read hardware details.' '#8F97A6')); return }
+        if ($Hw.Os) { $script:ui.OsText.Text = $Hw.Os }
+        if ($Hw.Cpu) { [void]$panel.Children.Add((New-WwtKeyValue 'Processor' "$($Hw.Cpu)`n$($Hw.CpuCores)")); $script:ui.CpuSub.Text = $Hw.Cpu }
+        foreach ($g in @($Hw.Gpus)) { if ($g) { [void]$panel.Children.Add((New-WwtKeyValue 'Graphics' $g)) } }
+        if (@($Hw.Gpus).Count) { $script:ui.GpuSub.Text = @($Hw.Gpus)[0] }
+        if ($Hw.Ram) { [void]$panel.Children.Add((New-WwtKeyValue 'Memory' $Hw.Ram)) }
+        if ($Hw.Board) { [void]$panel.Children.Add((New-WwtKeyValue 'Motherboard' $Hw.Board)) }
+        if (@($Hw.Displays).Count) { [void]$panel.Children.Add((New-WwtKeyValue 'Display' (@($Hw.Displays) -join "`n"))) }
+        if (@($Hw.Disks).Count) { [void]$panel.Children.Add((New-WwtKeyValue 'Disks' (@($Hw.Disks) -join "`n"))) }
+        if ($Hw.Os) { [void]$panel.Children.Add((New-WwtKeyValue 'Windows' $Hw.Os)) }
+    }
+
+    function script:Update-WwtHomeCounts {
+        $script:ui.HomeTweaks.Text = [string]@((Get-WwtStore).applied.Keys).Count
+        try { $script:ui.HomeStartup.Text = [string]@(Get-WwtStartupItems | Where-Object { $_.Enabled }).Count } catch { }
+        $inst = @($script:BloatRows | Where-Object { $_.Package.installed -and $_.Package.risk -eq 'safe' })
+        if ($script:BloatChecked) { $script:ui.HomeBloat.Text = [string]$inst.Count }
+    }
+
+    $ui.QuickRecommendedBtn.Add_Click({
+        foreach ($row in $script:TweakRows.Values) { $row.Check.IsChecked = [bool]$row.Tweak.recommended }
+        Set-WwtPage 1
+    })
+    $ui.QuickBoostBtn.Add_Click({ if ($script:Boost) { Stop-WwtBoost } else { Start-WwtBoost } })
+    $ui.QuickRestoreBtn.Add_Click({ Start-WwtJob -Title 'Creating restore point' -Work $script:TweakWork -Arguments @{ Mode = 'RestorePoint' } -OnDone { } })
+    $ui.QuickCleanBtn.Add_Click({
+        $t = @($script:AllTweaks | Where-Object { $_.id -eq 'delete-temp-files' })
+        Start-WwtJob -Title 'Cleaning temporary files' -Work $script:TweakWork -Arguments @{ Mode = 'Apply'; Tweaks = $t } -OnDone { Update-WwtDrives }
+    })
+
+    $statsTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $statsTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $statsTimer.Add_Tick({ try { Update-WwtLiveStats } catch { } })
+
+    # ------------------------------------------------------------ tweaks page
     $script:TweakRows = @{}
     $script:CategoryHeaders = @{}
+    $script:TweakCategory = ''
     $risks = $script:TweakConfig.risks
-    [void]$ui.CategoryFilter.Items.Add('All categories')
+    $chips = @('All') + @($script:TweakConfig.categories | Where-Object { $c = $_; @($script:AllTweaks | Where-Object { $_.category -eq $c }).Count })
+    foreach ($c in $chips) {
+        $rb = New-Object System.Windows.Controls.RadioButton
+        $rb.Style = $window.FindResource('Chip')
+        $rb.Content = $c
+        if ($c -eq 'All') { $rb.IsChecked = $true }
+        $rb.Add_Checked({ param($s, $e) if ($s.Content -eq 'All') { $script:TweakCategory = '' } else { $script:TweakCategory = [string]$s.Content }; Update-WwtTweakFilter })
+        [void]$ui.CategoryChips.Children.Add($rb)
+    }
     foreach ($cat in $script:TweakConfig.categories) {
         $items = @($script:AllTweaks | Where-Object { $_.category -eq $cat } | Sort-Object { $script:RiskOrder[$_.risk] }, name)
         if (-not $items) { continue }
-        [void]$ui.CategoryFilter.Items.Add($cat)
         $h = New-WwtHeader -Text "$cat ($($items.Count))"
         $script:CategoryHeaders[$cat] = $h
         [void]$ui.TweakPanel.Children.Add($h)
         foreach ($t in $items) {
-            $pills = @(New-WwtPill $script:RiskLabels[$t.risk] $script:RiskColors[$t.risk])
-            if ($t.action) { $pills += New-WwtPill 'One-time' '#3A3F4B' }
-            if ($t.reboot) { $pills += New-WwtPill 'Restart' '#3A3F4B' } elseif ($t.signOut) { $pills += New-WwtPill 'Sign out' '#3A3F4B' }
-            if ($t.recommended) { $pills += New-WwtPill 'Recommended' '#24406E' }
+            $pills = @(New-WwtRiskPill $t.risk)
+            if ($t.action) { $pills += New-WwtPill 'One-time' '#262B35' }
+            if ($t.reboot) { $pills += New-WwtPill 'Restart' '#262B35' } elseif ($t.signOut) { $pills += New-WwtPill 'Sign out' '#262B35' }
+            if ($t.recommended) { $pills += New-WwtPill 'Recommended' '#1F2C4D' '#9DB8FF' }
             $row = New-WwtRow -Title $t.name -Description $t.description -Pills $pills
             $row.Border.ToolTip = "id: $($t.id)`nSource: $(@($t.source) -join ', ')`n$($risks.($t.risk))"
             $row.Tweak = $t
@@ -1355,7 +2339,6 @@ function Show-WwtGui {
             $row.Check.Add_Unchecked({ Update-WwtTweakCount })
         }
     }
-    $ui.CategoryFilter.SelectedIndex = 0
 
     function script:Update-WwtTweakCount {
         $n = @($script:TweakRows.Values | Where-Object { $_.Check.IsChecked }).Count
@@ -1364,12 +2347,13 @@ function Show-WwtGui {
 
     function script:Update-WwtTweakFilter {
         $q = $script:ui.TweakSearch.Text.Trim()
-        $cat = [string]$script:ui.CategoryFilter.SelectedItem
+        if ($q) { $script:ui.TweakSearchHint.Visibility = 'Collapsed' } else { $script:ui.TweakSearchHint.Visibility = 'Visible' }
+        $cat = $script:TweakCategory
         $show = @{ safe = [bool]$script:ui.ShowSafe.IsChecked; moderate = [bool]$script:ui.ShowModerate.IsChecked; advanced = [bool]$script:ui.ShowAdvanced.IsChecked }
         $visibleCats = @{}
         foreach ($row in $script:TweakRows.Values) {
             $t = $row.Tweak
-            $ok = $show[$t.risk] -and ($cat -eq 'All categories' -or -not $cat -or $t.category -eq $cat)
+            $ok = $show[$t.risk] -and (-not $cat -or $t.category -eq $cat)
             if ($ok -and $q) { $ok = ($t.name -like "*$q*") -or ($t.description -like "*$q*") -or ($t.id -like "*$q*") }
             if ($ok) { $row.Border.Visibility = 'Visible'; $visibleCats[$t.category] = $true } else { $row.Border.Visibility = 'Collapsed' }
         }
@@ -1385,10 +2369,10 @@ function Show-WwtGui {
             $row.Status.Text = $s
             if ($s -eq 'Already set') { $row.Status.Foreground = New-WwtBrush '#8FB3FF' } else { $row.Status.Foreground = New-WwtBrush '#5FD08A' }
         }
+        $script:ui.HomeTweaks.Text = [string]@($store.applied.Keys).Count
     }
 
     $ui.TweakSearch.Add_TextChanged({ Update-WwtTweakFilter })
-    $ui.CategoryFilter.Add_SelectionChanged({ Update-WwtTweakFilter })
     foreach ($c in 'ShowSafe', 'ShowModerate', 'ShowAdvanced') { $ui[$c].Add_Click({ Update-WwtTweakFilter }) }
 
     $ui.SelectRecommendedBtn.Add_Click({
@@ -1396,12 +2380,11 @@ function Show-WwtGui {
     })
     $ui.ClearTweaksBtn.Add_Click({ foreach ($row in $script:TweakRows.Values) { $row.Check.IsChecked = $false } })
 
-    $tweakWork = {
+    $script:TweakWork = {
         if ($WwtArgs.Mode -eq 'UndoAll') { Invoke-WwtUndoAll -AllTweaks $WwtArgs.All }
         elseif ($WwtArgs.Mode -eq 'RestorePoint') { [void](New-WwtRestorePoint) }
         else { Invoke-WwtTweakBatch -Tweaks $WwtArgs.Tweaks -Mode $WwtArgs.Mode -RestorePoint:$WwtArgs.RestorePoint }
     }
-    $script:TweakWork = $tweakWork
 
     $ui.ApplyTweaksBtn.Add_Click({
         $sel = @($script:TweakRows.Values | Where-Object { $_.Check.IsChecked } | ForEach-Object { $_.Tweak })
@@ -1434,8 +2417,9 @@ function Show-WwtGui {
         Start-WwtJob -Title 'Creating restore point' -Work $script:TweakWork -Arguments @{ Mode = 'RestorePoint' } -OnDone { }
     })
 
-    # ------------------------------------------------------------ debloat tab
+    # ------------------------------------------------------------ debloat page
     $script:BloatRows = @()
+    $script:BloatChecked = $false
     $groups = @(
         @{ Risk = 'safe'; Title = 'Safe to remove'; Sub = 'Promotional and rarely used apps. Nothing else depends on them.' },
         @{ Risk = 'moderate'; Title = 'Remove if you don''t use them'; Sub = 'Useful to some people: media player, camera, Xbox, Phone Link.' },
@@ -1444,8 +2428,8 @@ function Show-WwtGui {
     foreach ($g in $groups) {
         [void]$ui.BloatPanel.Children.Add((New-WwtHeader -Text $g.Title -Sub $g.Sub))
         foreach ($p in @($script:DebloatConfig.packages | Where-Object { $_.risk -eq $g.Risk } | Sort-Object name)) {
-            $pills = @(New-WwtPill $script:RiskLabels[$p.risk] $script:RiskColors[$p.risk])
-            if (-not $p.storeId) { $pills += New-WwtPill 'No reinstall' '#3A3F4B' }
+            $pills = @(New-WwtRiskPill $p.risk)
+            if (-not $p.storeId) { $pills += New-WwtPill 'No reinstall' '#262B35' }
             $row = New-WwtRow -Title $p.name -Description $p.description -Pills $pills
             $row.Border.ToolTip = "Package: $($p.package)"
             $row.Package = $p
@@ -1470,8 +2454,10 @@ function Show-WwtGui {
             $has = [bool]@($Installed | Where-Object { $_ -like $pattern }).Count
             $row.Package | Add-Member -NotePropertyName installed -NotePropertyValue $has -Force
             if ($has) { $row.Border.Opacity = 1; $row.Status.Text = 'Installed' } else { $row.Border.Opacity = 0.5; $row.Status.Text = 'Not installed' }
-            $row.Status.Foreground = New-WwtBrush '#9AA1AE'
+            $row.Status.Foreground = New-WwtBrush '#8F97A6'
         }
+        $script:BloatChecked = $true
+        Update-WwtHomeCounts
     }
 
     $ui.RefreshAppxBtn.Add_Click({ Start-WwtJob -Title 'Checking installed apps' -Work $script:AppxWork -Arguments @{ Mode = 'List' } -OnDone { param($r) Update-WwtBloatRows @($r) } })
@@ -1491,7 +2477,7 @@ function Show-WwtGui {
         Start-WwtJob -Title 'Reinstalling apps' -Work $script:AppxWork -Arguments @{ Mode = 'Reinstall'; Packages = $sel } -OnDone { param($r) Update-WwtBloatRows @($r) }
     })
 
-    # ------------------------------------------------------------ apps tab
+    # ------------------------------------------------------------ apps page
     $script:AppRows = @()
     $script:AppHeaders = @{}
     foreach ($cat in @($script:AppConfig.apps | ForEach-Object { $_.category } | Select-Object -Unique)) {
@@ -1507,11 +2493,13 @@ function Show-WwtGui {
         }
     }
     if (-not (Test-WwtWinget)) {
-        $ui.WingetNote.Text = 'winget was not found. Install or update "App Installer" from the Microsoft Store to use this tab.'
-        $ui.WingetNote.Foreground = New-WwtBrush '#E0A84F'
+        $ui.WingetNote.Text = 'winget was not found. Install or update "App Installer" from the Microsoft Store to use this page.'
+        $ui.WingetNote.Foreground = New-WwtBrush '#F5C062'
+        $ui.WingetNote.Visibility = 'Visible'
     }
     $ui.AppSearch.Add_TextChanged({
         $q = $script:ui.AppSearch.Text.Trim()
+        if ($q) { $script:ui.AppSearchHint.Visibility = 'Collapsed' } else { $script:ui.AppSearchHint.Visibility = 'Visible' }
         $vis = @{}
         foreach ($row in $script:AppRows) {
             $ok = (-not $q) -or ($row.App.name -like "*$q*") -or ($row.App.description -like "*$q*") -or ($row.App.id -like "*$q*")
@@ -1552,10 +2540,13 @@ function Show-WwtGui {
     $ui.UpgradeAllBtn.Add_Click({ Start-WwtJob -Title 'Updating apps' -Work $script:AppWork -Arguments @{ Mode = 'upgrade' } -OnDone { param($r) Update-WwtAppRows @($r) } })
     $ui.ClearAppsBtn.Add_Click({ foreach ($row in $script:AppRows) { $row.Check.IsChecked = $false } })
 
-    # ------------------------------------------------------------ startup tab
+    # ------------------------------------------------------------ startup page
     function script:Update-WwtStartupList {
-        try { $script:ui.StartupList.ItemsSource = @(Get-WwtStartupItems) }
-        catch { Write-WwtLog "Could not read startup apps: $($_.Exception.Message)" 'WARN' }
+        try {
+            $items = @(Get-WwtStartupItems)
+            $script:ui.StartupList.ItemsSource = $items
+            $script:ui.HomeStartup.Text = [string]@($items | Where-Object { $_.Enabled }).Count
+        } catch { Write-WwtLog "Could not read startup apps: $($_.Exception.Message)" 'WARN' }
     }
     function script:Set-WwtSelectedStartup {
         param([bool]$Enabled)
@@ -1582,36 +2573,39 @@ function Show-WwtGui {
         else { [void][System.Windows.MessageBox]::Show("Couldn't find the file for $($i.Name).", 'WhyWeTweakin') }
     })
 
-    # ------------------------------------------------------------ game boost tab
+    # ------------------------------------------------------------ game boost page
     $script:Boost = $null
+    $script:BoostWasActive = $false
     $bs = Get-WwtBoostSettings
     $ui.BoostPriority.IsChecked = [bool]$bs.GamePriority
     $ui.BoostBackground.IsChecked = [bool]$bs.LowerBackground
+    $ui.BoostLearn.IsChecked = [bool]$bs.Learn
     $ui.BoostPower.IsChecked = [bool]$bs.PowerPlan
     $ui.BoostTimer.IsChecked = [bool]$bs.Timer
     $ui.BoostStandby.IsChecked = [bool]$bs.ClearStandby
+    $ui.BoostAutoOn.IsChecked = [bool]$bs.AutoOn
     $ui.BoostCustom.Text = (@($bs.CustomGames) -join ', ')
-    $script:BoostControls = 'BoostPriority', 'BoostBackground', 'BoostPower', 'BoostTimer', 'BoostStandby', 'BoostCustom' | ForEach-Object { $ui[$_] }
+    $script:BoostControls = 'BoostPriority', 'BoostBackground', 'BoostLearn', 'BoostPower', 'BoostTimer', 'BoostStandby', 'BoostCustom' | ForEach-Object { $ui[$_] }
 
-    function script:Start-WwtBoost {
+    function script:Get-WwtBoostOptions {
         $u = $script:ui
-        $opts = @{
-            GamePriority = [bool]$u.BoostPriority.IsChecked; LowerBackground = [bool]$u.BoostBackground.IsChecked
+        return @{
+            GamePriority = [bool]$u.BoostPriority.IsChecked; LowerBackground = [bool]$u.BoostBackground.IsChecked; Learn = [bool]$u.BoostLearn.IsChecked
             PowerPlan = [bool]$u.BoostPower.IsChecked; Timer = [bool]$u.BoostTimer.IsChecked; ClearStandby = [bool]$u.BoostStandby.IsChecked
+            AutoOn = [bool]$u.BoostAutoOn.IsChecked
             CustomGames = @($u.BoostCustom.Text -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
         }
+    }
+    $ui.BoostAutoOn.Add_Click({ Save-WwtBoostSettings (Get-WwtBoostOptions) })
+
+    function script:Start-WwtBoost {
+        $opts = Get-WwtBoostOptions
         Save-WwtBoostSettings $opts
         $global:WwtSync.BoostRun = $true
         $global:WwtSync.BoostStatus = 'Starting'
-        $rs = [runspacefactory]::CreateRunspace(); $rs.Open()
-        $rs.SessionStateProxy.SetVariable('WwtSync', $global:WwtSync)
-        $rs.SessionStateProxy.SetVariable('WwtEngineText', $script:WwtEngine.ToString())
-        $rs.SessionStateProxy.SetVariable('WwtArgs', $opts)
-        $ps = [powershell]::Create(); $ps.Runspace = $rs
-        [void]$ps.AddScript(". ([scriptblock]::Create(`$WwtEngineText))`nInvoke-WwtGameBoostLoop -Sync `$WwtSync -Options `$WwtArgs")
-        $script:Boost = @{ PS = $ps; RS = $rs; Handle = $ps.BeginInvoke() }
-        $u.BoostToggleBtn.Content = 'Turn off Game Boost'
+        $script:Boost = New-WwtRunspace -Work { Invoke-WwtGameBoostLoop -Sync $WwtSync -Options $WwtArgs } -Arguments $opts -Engine
         foreach ($c in $script:BoostControls) { $c.IsEnabled = $false }
+        Update-WwtBoostView
     }
 
     function script:Stop-WwtBoost {
@@ -1626,42 +2620,202 @@ function Show-WwtGui {
     function script:Complete-WwtBoost {
         $b = $script:Boost
         if (-not $b -or -not $b.Handle.IsCompleted) { return }
-        try { [void]$b.PS.EndInvoke($b.Handle) } catch { $global:WwtSync.Log.Enqueue("[error] $($_.Exception.Message)") }
-        foreach ($e in $b.PS.Streams.Error) { $global:WwtSync.Log.Enqueue("[error] $e") }
-        $b.PS.Dispose(); $b.RS.Close()
         $script:Boost = $null
-        $script:ui.BoostToggleBtn.Content = 'Turn on Game Boost'
+        Complete-WwtRunspace $b
         $script:ui.BoostToggleBtn.IsEnabled = $true
         foreach ($c in $script:BoostControls) { $c.IsEnabled = $true }
+        Update-WwtBoostView
+    }
+
+    function script:Update-WwtBoostHistory {
+        $u = $script:ui
+        $learned = Get-WwtBoostLearned
+        if ($learned.Count) {
+            $apps = @($learned.Values | ForEach-Object { $_ } | Select-Object -Unique)
+            $lines = @($learned.Keys | Sort-Object | Select-Object -First 4 | ForEach-Object { "$($_): $(@($learned[$_]) -join ', ')" })
+            $u.BoostLearnedText.Text = "$($apps.Count) app$(if ($apps.Count -ne 1) { 's' }) across $($learned.Count) game$(if ($learned.Count -ne 1) { 's' }). These are lowered as soon as the game starts.`n`n" + ($lines -join "`n")
+            $u.BoostForgetBtn.IsEnabled = $true
+        } else {
+            $u.BoostLearnedText.Text = 'Nothing yet. After each game, Game Boost remembers which background apps got in the way, so next time it can move them aside straight away.'
+            $u.BoostForgetBtn.IsEnabled = $false
+        }
+        $u.BoostHistoryPanel.Children.Clear()
+        $hist = @(Get-WwtBoostHistory | Select-Object -First 8)
+        if (-not $hist.Count) { [void]$u.BoostHistoryPanel.Children.Add((New-WwtText 'No games boosted yet.' '#8F97A6')); return }
+        foreach ($h in $hist) {
+            $when = ''
+            try { $when = ([datetime]$h.started).ToString('ddd d MMM, HH:mm') } catch { }
+            $n = @($h.lowered).Count
+            $g = New-WwtKeyValue ([string]$h.game) "$when  -  $($h.minutes) min, $n app$(if ($n -ne 1) { 's' }) lowered"
+            $g.Children[0].Foreground = New-WwtBrush '#E8EAEF'
+            $g.ColumnDefinitions[0].Width = New-Object System.Windows.GridLength 1, 'Star'
+            $g.ColumnDefinitions[1].Width = [System.Windows.GridLength]::Auto
+            $g.Children[1].Foreground = New-WwtBrush '#8F97A6'
+            [void]$u.BoostHistoryPanel.Children.Add($g)
+        }
+    }
+    $ui.BoostForgetBtn.Add_Click({
+        if ([System.Windows.MessageBox]::Show('Forget which apps slowed your games down?', 'WhyWeTweakin', 'YesNo', 'Question') -ne 'Yes') { return }
+        Remove-Item -LiteralPath (Join-Path (Get-WwtDataDir) 'gameboost-learned.json') -Force -ErrorAction SilentlyContinue
+        Update-WwtBoostHistory
+    })
+
+    function script:Update-WwtBoostView {
+        $u = $script:ui
+        $detail = $global:WwtSync.BoostDetail
+        if ($script:Boost) {
+            $u.BoostStatus.Text = [string]$global:WwtSync.BoostStatus
+            if ($u.BoostToggleBtn.IsEnabled) { $u.BoostToggleBtn.Content = 'Turn off' }
+            $u.QuickBoostBtn.Content = 'Turn off Game Boost'
+            $u.BoostHero.BorderBrush = New-WwtBrush '#5B8CFF'
+            $u.BoostBadge.Background = $u.Window.FindResource('AccentGradient')
+            if ($detail) { $u.HomeBoost.Text = 'Boosting' } else { $u.HomeBoost.Text = 'On' }
+        } else {
+            $u.BoostStatus.Text = 'Off'
+            $u.BoostToggleBtn.Content = 'Turn on'
+            $u.QuickBoostBtn.Content = 'Turn on Game Boost'
+            $u.BoostHero.BorderBrush = New-WwtBrush '#222731'
+            $u.BoostBadge.Background = New-WwtBrush '#232833'
+            $u.HomeBoost.Text = 'Off'
+        }
+        $p = $u.BoostNowPanel
+        $p.Children.Clear()
+        if ($detail) {
+            [void]$p.Children.Add((New-WwtText $detail.Game '#FFFFFF' 18 'SemiBold'))
+            $mins = [int]((Get-Date) - $detail.Started).TotalMinutes
+            $sub = New-WwtText "Playing for $mins min" '#8F97A6' 13
+            $sub.Margin = New-Object System.Windows.Thickness 0, 0, 0, 10
+            [void]$p.Children.Add($sub)
+            $facts = @()
+            if ($detail.Power) { $facts += 'High-performance power plan' }
+            if ($detail.Timer) { $facts += '0.5 ms system timer' }
+            foreach ($f in $facts) { [void]$p.Children.Add((New-WwtKeyValue 'On' $f)) }
+            $low = @($detail.Lowered)
+            if ($low.Count) { [void]$p.Children.Add((New-WwtKeyValue 'Lowered' ($low -join ', '))) }
+            else { [void]$p.Children.Add((New-WwtKeyValue 'Lowered' 'Nothing is in the way so far.')) }
+        } elseif ($script:Boost) {
+            [void]$p.Children.Add((New-WwtText 'Watching for a game. Start one and Game Boost takes over.' '#8F97A6' 13))
+        } else {
+            [void]$p.Children.Add((New-WwtText 'Game Boost is off. Turn it on, then start a game.' '#8F97A6' 13))
+        }
+        if ($script:BoostWasActive -and -not $detail) { Update-WwtBoostHistory }
+        $script:BoostWasActive = [bool]$detail
     }
 
     $ui.BoostToggleBtn.Add_Click({ if ($script:Boost) { Stop-WwtBoost } else { Start-WwtBoost } })
     $boostTimer = New-Object System.Windows.Threading.DispatcherTimer
-    $boostTimer.Interval = [TimeSpan]::FromMilliseconds(500)
-    $boostTimer.Add_Tick({
-        if ($script:Boost) { $script:ui.BoostStatus.Text = [string]$global:WwtSync.BoostStatus; Complete-WwtBoost }
-        else { $script:ui.BoostStatus.Text = 'Off' }
+    $boostTimer.Interval = [TimeSpan]::FromSeconds(1)
+    $boostTimer.Add_Tick({ Complete-WwtBoost; if ($script:Boost) { Update-WwtBoostView } })
+
+    # Open at sign-in (a scheduled task with highest privileges, so there is no admin prompt).
+    if (Get-WwtLaunchCommand) {
+        $ui.BoostSignIn.IsChecked = Test-WwtSignInTask
+    } else {
+        $ui.BoostSignIn.IsEnabled = $false
+        $ui.BoostSignInNote.Text = 'Available once WhyWeTweakin is installed (see the install command on the project page).'
+    }
+    $ui.BoostSignIn.Add_Click({
+        $want = [bool]$script:ui.BoostSignIn.IsChecked
+        $ok = $false
+        try { $ok = Set-WwtSignInTask -Enabled $want } catch { Write-WwtLog "Could not change the sign-in task: $($_.Exception.Message)" 'WARN' }
+        if (-not $ok) { $script:ui.BoostSignIn.IsChecked = -not $want }
+        elseif ($want -and -not $script:ui.BoostAutoOn.IsChecked) { $script:ui.BoostAutoOn.IsChecked = $true; Save-WwtBoostSettings (Get-WwtBoostOptions) }
     })
-    $boostTimer.Start()
+
+    # ------------------------------------------------------------ settings page and updates
+    $script:AppSettings = Get-WwtAppSettings
+    $ui.SettingCheckUpdates.IsChecked = [bool]$script:AppSettings.CheckUpdates
+    $ui.SettingCheckUpdates.Add_Click({ $script:AppSettings.CheckUpdates = [bool]$script:ui.SettingCheckUpdates.IsChecked; Save-WwtAppSettings $script:AppSettings })
+    $ui.OpenDataBtn.Add_Click({ Start-Process explorer.exe -ArgumentList "`"$(Get-WwtDataDir)`"" })
+    $ui.OpenRepoBtn.Add_Click({ Start-Process "https://github.com/$script:WwtRepo" })
+    $ui.OpenTweakListBtn.Add_Click({ Start-Process "https://github.com/$script:WwtRepo/blob/main/docs/TWEAKS.md" })
+
+    function script:Invoke-WwtUpdateCheck {
+        param([switch]$Manual)
+        $script:UpdateManual = [bool]$Manual
+        $script:ui.UpdateStatusText.Text = 'Checking...'
+        $script:ui.CheckUpdatesBtn.IsEnabled = $false
+        Start-WwtBackground -Work $script:UpdateWork -Arguments @{ Repo = $script:WwtRepo } -OnDone {
+            param($r)
+            $r = @($r)[0]
+            $u = $script:ui
+            $u.CheckUpdatesBtn.IsEnabled = $true
+            if (-not $r -or $r.Error) { $u.UpdateStatusText.Text = "Couldn't reach GitHub to check for updates."; return }
+            if (Test-WwtNewerVersion $r.Tag) {
+                $script:UpdateInfo = $r
+                $u.UpdateStatusText.Text = "$($r.Tag) is available."
+                if ($script:UpdateManual -or $script:AppSettings.SkipVersion -ne $r.Tag) {
+                    $u.UpdateText.Text = "WhyWeTweakin $($r.Tag) is available. You have $script:WwtVersion."
+                    $u.UpdateBanner.Visibility = 'Visible'
+                }
+                Write-WwtLog "WhyWeTweakin $($r.Tag) is available."
+            } else {
+                $u.UpdateStatusText.Text = "You have the latest version ($script:WwtVersion)."
+            }
+        }
+    }
+    $ui.CheckUpdatesBtn.Add_Click({ Invoke-WwtUpdateCheck -Manual })
+    $ui.UpdateLaterBtn.Add_Click({ $script:ui.UpdateBanner.Visibility = 'Collapsed' })
+    $ui.UpdateSkipBtn.Add_Click({
+        $script:AppSettings.SkipVersion = $script:UpdateInfo.Tag
+        Save-WwtAppSettings $script:AppSettings
+        $script:ui.UpdateBanner.Visibility = 'Collapsed'
+    })
+    $ui.UpdateNotesBtn.Add_Click({ if ($script:UpdateInfo.Url) { Start-Process $script:UpdateInfo.Url } })
+    $ui.UpdateNowBtn.Add_Click({
+        $tag = $script:UpdateInfo.Tag
+        $msg = "Update to WhyWeTweakin $($tag)?`n`nWhyWeTweakin will close, install the new version with the official install command, and open again. Your applied tweaks and undo data are kept."
+        if ([System.Windows.MessageBox]::Show($msg, 'WhyWeTweakin', 'YesNo', 'Question') -ne 'Yes') { return }
+        if ($script:Job) { [void][System.Windows.MessageBox]::Show('Please wait for the current task to finish first.', 'WhyWeTweakin'); return }
+        $cmd = "Write-Host 'Updating WhyWeTweakin...' -ForegroundColor Cyan; Start-Sleep -Seconds 2; irm '$script:WwtRawBase/install.ps1' | iex; Start-Sleep -Seconds 3"
+        try {
+            Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList "-NoProfile -ExecutionPolicy Bypass -Command `"$cmd`""
+            Write-WwtLog "Updating to $tag."
+            $script:ui.Window.Close()
+        } catch { [void][System.Windows.MessageBox]::Show("Could not start the update: $($_.Exception.Message)", 'WhyWeTweakin') }
+    })
 
     # ------------------------------------------------------------ first load
+    function script:Start-WwtStatsSampler {
+        $global:WwtSync.StatsRun = $true
+        $script:StatsJob = New-WwtRunspace -Work $script:StatsWork -Arguments @{}
+    }
+    Update-WwtBoostHistory
+    Update-WwtBoostView
+
     $window.Add_ContentRendered({
         Write-WwtLog "WhyWeTweakin $script:WwtVersion ready. $($script:AllTweaks.Count) tweaks loaded."
-        Write-WwtLog "Undo data and a log are kept in $(Get-WwtDataDir)"
         Update-WwtTweakStatus
         Update-WwtTweakCount
         Update-WwtStartupList
+        Update-WwtDrives
+        Update-WwtLiveStats
+        Start-WwtStatsSampler
+        $statsTimer.Start()
+        $boostTimer.Start()
+        Start-WwtBackground -Work $script:HardwareWork -Arguments @{} -OnDone { param($r) Show-WwtHardware $r }
         Start-WwtJob -Title 'Checking installed apps' -Work $script:AppxWork -Arguments @{ Mode = 'List' } -OnDone { param($r) Update-WwtBloatRows @($r) }
+        if ($script:AppSettings.CheckUpdates) { Invoke-WwtUpdateCheck }
+        if ($script:ui.BoostAutoOn.IsChecked) { Start-WwtBoost }
     })
+
     if ($env:WWT_SCREENSHOT) {
-        # CI only: render each tab to a PNG instead of showing the window.
-        Update-WwtTweakStatus; Update-WwtTweakCount; Update-WwtStartupList
+        # CI only: render each page to a PNG instead of showing the window.
+        Update-WwtTweakStatus; Update-WwtTweakCount; Update-WwtStartupList; Update-WwtDrives
+        Show-WwtHardware (& $script:HardwareWork)
         foreach ($row in @($script:TweakRows.Values)) { $row.Check.IsChecked = [bool]$row.Tweak.recommended }
         $window.ShowActivated = $false
         $window.Show()
-        for ($i = 0; $i -lt $ui.Tabs.Items.Count; $i++) {
-            $ui.Tabs.SelectedIndex = $i
+        Start-WwtStatsSampler
+        for ($k = 0; $k -lt 8; $k++) {
+            Start-Sleep -Milliseconds 700
+            Update-WwtLiveStats
             $window.Dispatcher.Invoke([action] { }, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle)
+        }
+        for ($i = 0; $i -lt $ui.Tabs.Items.Count; $i++) {
+            Set-WwtPage $i
+            $window.Dispatcher.Invoke([action] { }, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle)
+            if ($i -eq 0) { Update-WwtLiveStats; $window.Dispatcher.Invoke([action] { }, [System.Windows.Threading.DispatcherPriority]::ApplicationIdle) }
             $content = $window.Content
             $w = [int]$content.ActualWidth; $h = [int]$content.ActualHeight
             $bmp = New-Object System.Windows.Media.Imaging.RenderTargetBitmap $w, $h, 96, 96, ([System.Windows.Media.PixelFormats]::Pbgra32)
@@ -1670,11 +2824,12 @@ function Show-WwtGui {
             $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($bmp))
             $fs = [IO.File]::Create("$env:WWT_SCREENSHOT-$i.png"); $enc.Save($fs); $fs.Close()
         }
+        $global:WwtSync.StatsRun = $false
         $window.Close()
-        $boostTimer.Stop()
         $timer.Stop()
         return
     }
+
     $window.Add_Closing({
         param($s, $e)
         if ($script:Job) {
@@ -1682,9 +2837,10 @@ function Show-WwtGui {
             if ($r -ne 'Yes') { $e.Cancel = $true; return }
         }
         if ($script:Boost) { Stop-WwtBoost -WaitMs 8000 }
+        $global:WwtSync.StatsRun = $false
     })
     [void]$window.ShowDialog()
-    $timer.Stop(); $boostTimer.Stop()
+    $timer.Stop(); $boostTimer.Stop(); $statsTimer.Stop()
 }
 
 Show-WwtGui
