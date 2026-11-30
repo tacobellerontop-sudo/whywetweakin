@@ -2356,7 +2356,7 @@
         "WinUtil",
         "FrozenTweaks"
       ],
-      "apply": "$State.previous = Get-WwtActivePowerScheme\n$out = powercfg /duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 2>&1 | Out-String\n$m = [regex]::Match($out, '[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}')\nif (-not $m.Success) {\n  $out = powercfg /duplicatescheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c 2>&1 | Out-String\n  $m = [regex]::Match($out, '[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}')\n}\nif (-not $m.Success) { throw \"Could not create a performance power plan: $out\" }\n$State.created = $m.Value\npowercfg /changename $m.Value 'WhyWeTweakin Performance' | Out-Null\npowercfg /setactive $m.Value | Out-Null",
+      "apply": "$State.previous = Get-WwtActivePowerScheme\n$out = powercfg /duplicatescheme e9a42b02-d5df-448d-aa00-03f14749eb61 2>&1 | Out-String\n$m = [regex]::Match($out, '[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}')\nif (-not $m.Success) {\n  $out = powercfg /duplicatescheme 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c 2>&1 | Out-String\n  $m = [regex]::Match($out, '[0-9a-fA-F]{8}-([0-9a-fA-F]{4}-){3}[0-9a-fA-F]{12}')\n}\nif (-not $m.Success) { throw \"Could not create a performance power plan: $out\" }\n$State.created = $m.Value\npowercfg /changename $m.Value 'WhyWeTweakin Performance' | Out-Null\n[void](Copy-WwtDisplaySettings -From $State.previous -To $m.Value)\npowercfg /setactive $m.Value | Out-Null",
       "undo": "if ($State.previous) { powercfg /setactive $State.previous | Out-Null }\nif ($State.created) { powercfg /delete $State.created | Out-Null }"
     },
     {

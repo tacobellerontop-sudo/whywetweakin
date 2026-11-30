@@ -230,6 +230,22 @@ $bps.Dispose(); $rs.Close()
 Stop-Process -Id $burner.Id -Force -ErrorAction SilentlyContinue
 Get-CimInstance Win32_Process -Filter "ParentProcessId=$($burner.Id)" -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
 
+# -------------------------------------------------------------------- display settings follow the power plan switch
+Write-Host 'Power plan switch keeps screen brightness' -ForegroundColor Cyan
+$active = Get-WwtActivePowerScheme
+$hp = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'
+$sub = '7516b95f-f776-4464-8c53-06167f40cc99'; $bright = 'aded5e82-b909-4619-9949-f5d71dac0bcb'
+if ($active -ne $hp -and (Get-WwtPowerIndex $hp $sub $bright)) {
+    $orig = Get-WwtPowerIndex $hp $sub $bright
+    Set-WwtPowerIndex $active $sub $bright 37 41
+    $saved = Copy-WwtDisplaySettings -From $active -To $hp
+    $now = Get-WwtPowerIndex $hp $sub $bright
+    Assert ($now.AC -eq 37 -and $now.DC -eq 41) "brightness copied to the performance plan ($($now.AC)/$($now.DC))"
+    Restore-WwtDisplaySettings -Scheme $hp -Saved $saved
+    $back = Get-WwtPowerIndex $hp $sub $bright
+    Assert ($back.AC -eq $orig.AC -and $back.DC -eq $orig.DC) 'performance plan brightness put back'
+} else { Write-Host '  (skipped: no High performance plan here)' }
+
 # -------------------------------------------------------------------- command line
 Write-Host 'Command line' -ForegroundColor Cyan
 $listOut = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'wwt.ps1') -List 2>&1 | Out-String

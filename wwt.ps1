@@ -55,7 +55,7 @@ param(
     [switch]$EngineOnly
 )
 
-$script:WwtVersion = '0.2.1'
+$script:WwtVersion = '0.2.2'
 # Release builds (tools/build.py) replace the next line with the config files, so the script works offline.
 $script:WwtEmbeddedConfig = $null
 $script:WwtRawBase = 'https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main'
@@ -268,6 +268,36 @@ $script:WwtEngine = {
         if ($null -ne $AC) { powercfg /setacvalueindex $Scheme $Subgroup $Setting ([int64]$AC) | Out-Null }
         if ($null -ne $DC) { powercfg /setdcvalueindex $Scheme $Subgroup $Setting ([int64]$DC) | Out-Null }
         if ($Scheme -eq (Get-WwtActivePowerScheme)) { powercfg /setactive $Scheme | Out-Null }
+    }
+
+    # Each power plan keeps its own screen brightness, dimming and screen-off settings, so switching plans can
+    # suddenly change a laptop's built-in screen. Copy the current plan's display settings onto the target
+    # plan first. Returns the target's old values so they can be put back.
+    $script:WwtDisplaySettings = @(
+        'aded5e82-b909-4619-9949-f5d71dac0bcb',  # display brightness
+        'f1fbfde2-a960-4165-9f88-50667911ce96',  # dimmed display brightness
+        'fbd9aa66-9553-4097-ba44-ed6e9d65eab8',  # adaptive brightness
+        '17aaa29b-8b43-4b94-aafe-35f64daaf1ee',  # dim display after
+        '3c0bc021-c8a8-4e07-a973-6b14cbcb2b7e'   # turn off display after
+    )
+    function Copy-WwtDisplaySettings {
+        param([string]$From, [string]$To)
+        $saved = @()
+        if (-not $From -or -not $To -or $From -eq $To) { return $saved }
+        $sub = '7516b95f-f776-4464-8c53-06167f40cc99'
+        foreach ($set in $script:WwtDisplaySettings) {
+            $src = Get-WwtPowerIndex $From $sub $set
+            $dst = Get-WwtPowerIndex $To $sub $set
+            if (-not $src -or -not $dst) { continue }
+            if ($src.AC -eq $dst.AC -and $src.DC -eq $dst.DC) { continue }
+            $saved += @{ Setting = $set; AC = $dst.AC; DC = $dst.DC }
+            Set-WwtPowerIndex $To $sub $set $src.AC $src.DC
+        }
+        return $saved
+    }
+    function Restore-WwtDisplaySettings {
+        param([string]$Scheme, $Saved)
+        foreach ($v in @($Saved)) { if ($v) { Set-WwtPowerIndex $Scheme '7516b95f-f776-4464-8c53-06167f40cc99' $v.Setting $v.AC $v.DC } }
     }
 
     # ---------------------------------------------------------------- state store
@@ -819,8 +849,10 @@ public static class WwtNative {
             foreach ($line in ($list -split "`r?`n")) { if ($line -match 'WhyWeTweakin Performance|Ultimate Performance') { $target = ([regex]::Match($line, $script:WwtGuidPattern)).Value; break } }
             if (-not $target) { $target = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' }
             if ($current -and $current -ne $target) {
+                $s.TargetScheme = $target
+                $s.TargetDisplay = Copy-WwtDisplaySettings -From $current -To $target
                 powercfg /setactive $target 2>$null | Out-Null
-                if ((Get-WwtActivePowerScheme) -eq $target) { $s.PrevScheme = $current; Write-WwtLog '  Switched to a high-performance power plan.' }
+                if ((Get-WwtActivePowerScheme) -eq $target) { $s.PrevScheme = $current; Write-WwtLog '  Switched to a high-performance power plan (screen brightness kept as it was).' }
                 else { Write-WwtLog '  No high-performance power plan on this PC. Apply "Use a high-performance power plan" in Tweaks to add one.' }
             }
         }
@@ -857,6 +889,7 @@ public static class WwtNative {
         }
         if ($Session.PrevPriority -and (Test-WwtProcessAlive $Session.Process)) { try { $Session.Process.PriorityClass = $Session.PrevPriority } catch { } }
         if ($Session.PrevScheme) { powercfg /setactive $Session.PrevScheme 2>$null | Out-Null }
+        if ($Session.TargetScheme) { Restore-WwtDisplaySettings -Scheme $Session.TargetScheme -Saved $Session.TargetDisplay }
         if ($Session.Timer) { $cur = [uint32]0; [void][WwtNative]::NtSetTimerResolution(5000, $false, [ref]$cur) }
         $mins = [int]((Get-Date) - $Session.Started).TotalMinutes
         Write-WwtLog "Game Boost: $($Session.Name) closed after $mins min. Power plan, timer and $n app priorities put back." 'OK'
@@ -1058,8 +1091,41 @@ $script:WwtXaml = @'
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="WhyWeTweakin" Width="1240" Height="820" MinWidth="1000" MinHeight="640"
         WindowStartupLocation="CenterScreen" Background="#0F1115" Foreground="#E8EAEF"
-        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display">
+        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        WindowStyle="None" ResizeMode="CanResize">
+  <WindowChrome.WindowChrome>
+    <WindowChrome CaptionHeight="38" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
+  </WindowChrome.WindowChrome>
   <Window.Resources>
+    <Style x:Key="Caption" TargetType="Button">
+      <Setter Property="Width" Value="46"/>
+      <Setter Property="Height" Value="38"/>
+      <Setter Property="Foreground" Value="#AEB5C2"/>
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
+      <Setter Property="FontSize" Value="10"/>
+      <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="B" Background="{TemplateBinding Background}">
+              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="B" Property="Background" Value="#232833"/>
+                <Setter Property="Foreground" Value="#FFFFFF"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+    <Style x:Key="CaptionClose" TargetType="Button" BasedOn="{StaticResource Caption}">
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#C42B1C"/></Trigger>
+      </Style.Triggers>
+    </Style>
     <SolidColorBrush x:Key="Line" Color="#252A33"/>
     <SolidColorBrush x:Key="Muted" Color="#8F97A6"/>
     <SolidColorBrush x:Key="Accent" Color="#5B8CFF"/>
@@ -1349,13 +1415,14 @@ $script:WwtXaml = @'
     </Style>
   </Window.Resources>
 
+  <Border Name="WindowFrame" BorderBrush="#2A2F3A" BorderThickness="1" Background="#0F1115">
   <Grid Background="#0F1115">
     <Grid.ColumnDefinitions><ColumnDefinition Width="236"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
 
     <!-- Sidebar -->
     <Border Background="#12151B" BorderBrush="#20252E" BorderThickness="0,0,1,0">
       <DockPanel Margin="14,0">
-        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,22,0,26">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,18,0,26">
           <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentGradient}">
             <Canvas Width="22" Height="18">
               <Rectangle Canvas.Top="1" Width="22" Height="3" RadiusX="1.5" RadiusY="1.5" Fill="#66FFFFFF"/>
@@ -1395,10 +1462,19 @@ $script:WwtXaml = @'
     <!-- Main -->
     <Grid Grid.Column="1">
       <Grid.RowDefinitions>
-        <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
+        <RowDefinition Height="38"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
 
-      <DockPanel Margin="32,24,32,16">
+      <!-- Title bar: drag anywhere in this strip; double-click maximizes -->
+      <DockPanel Grid.Row="0">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top">
+          <Button Name="MinBtn" Style="{StaticResource Caption}" Content="&#xE921;" ToolTip="Minimize"/>
+          <Button Name="MaxBtn" Style="{StaticResource Caption}" Content="&#xE922;" ToolTip="Maximize"/>
+          <Button Name="CloseBtn" Style="{StaticResource CaptionClose}" Content="&#xE8BB;" ToolTip="Close"/>
+        </StackPanel>
+      </DockPanel>
+
+      <DockPanel Grid.Row="1" Margin="32,6,32,16">
         <Border DockPanel.Dock="Right" Name="BusyPill" Visibility="Collapsed" CornerRadius="14" Background="#1F2940" Padding="12,5" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal">
             <Ellipse Width="8" Height="8" Fill="#5B8CFF" VerticalAlignment="Center" Margin="0,0,8,0"/>
@@ -1411,7 +1487,7 @@ $script:WwtXaml = @'
         </StackPanel>
       </DockPanel>
 
-      <Border Grid.Row="1" Name="UpdateBanner" Visibility="Collapsed" Margin="32,0,32,14" CornerRadius="10" Background="#18233B" BorderBrush="#2F4B86" BorderThickness="1" Padding="16,10">
+      <Border Grid.Row="2" Name="UpdateBanner" Visibility="Collapsed" Margin="32,0,32,14" CornerRadius="10" Background="#18233B" BorderBrush="#2F4B86" BorderThickness="1" Padding="16,10">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
             <Button Name="UpdateNowBtn" Content="Update now" Style="{StaticResource Primary}" Margin="0,0,8,0"/>
@@ -1423,7 +1499,7 @@ $script:WwtXaml = @'
         </DockPanel>
       </Border>
 
-      <TabControl Grid.Row="2" Name="Tabs" Margin="32,0,18,0" Foreground="#E8EAEF">
+      <TabControl Grid.Row="3" Name="Tabs" Margin="32,0,18,0" Foreground="#E8EAEF">
         <!-- 0 Home -->
         <TabItem>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0">
@@ -1708,7 +1784,7 @@ $script:WwtXaml = @'
         </TabItem>
       </TabControl>
 
-      <Border Grid.Row="3" Background="#12151B" BorderBrush="#20252E" BorderThickness="0,1,0,0">
+      <Border Grid.Row="4" Background="#12151B" BorderBrush="#20252E" BorderThickness="0,1,0,0">
         <DockPanel>
           <DockPanel DockPanel.Dock="Top" Margin="32,7,32,7">
             <Button DockPanel.Dock="Right" Name="ActivityToggle" Content="Show activity" Style="{StaticResource Side}" Padding="10,3" Margin="0"/>
@@ -1721,6 +1797,7 @@ $script:WwtXaml = @'
       </Border>
     </Grid>
   </Grid>
+  </Border>
 </Window>
 '@
 
@@ -1847,6 +1924,8 @@ public static class WwtStats {
     }
     [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx([In, Out] MemoryStatus status);
     [DllImport("kernel32.dll")] public static extern ulong GetTickCount64();
+    [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+    public static int SetWindowAttribute(IntPtr hwnd, int attribute, int value) { return DwmSetWindowAttribute(hwnd, attribute, ref value, 4); }
     static long lastIdle, lastKernel, lastUser;
 
     // Percent of CPU time used since the previous call (-1 on the first call).
@@ -2060,6 +2139,32 @@ function Show-WwtGui {
     $script:ui = @{ Window = $window }
     foreach ($n in $xml.SelectNodes('//*[@Name]')) { $nm = $n.GetAttribute('Name'); $script:ui[$nm] = $window.FindName($nm) }
     $ui = $script:ui
+
+    # Custom title bar
+    $ui.MinBtn.Add_Click({ $script:ui.Window.WindowState = 'Minimized' })
+    $ui.MaxBtn.Add_Click({ if ($script:ui.Window.WindowState -eq 'Maximized') { $script:ui.Window.WindowState = 'Normal' } else { $script:ui.Window.WindowState = 'Maximized' } })
+    $ui.CloseBtn.Add_Click({ $script:ui.Window.Close() })
+    $window.Add_StateChanged({
+        $u = $script:ui
+        if ($u.Window.WindowState -eq 'Maximized') {
+            # A borderless window covers the screen edge by the resize border when maximized; pad it back in.
+            $u.WindowFrame.BorderThickness = New-Object System.Windows.Thickness 0
+            $u.WindowFrame.Margin = New-Object System.Windows.Thickness 7
+            $u.MaxBtn.Content = [string][char]0xE923; $u.MaxBtn.ToolTip = 'Restore'
+        } else {
+            $u.WindowFrame.BorderThickness = New-Object System.Windows.Thickness 1
+            $u.WindowFrame.Margin = New-Object System.Windows.Thickness 0
+            $u.MaxBtn.Content = [string][char]0xE922; $u.MaxBtn.ToolTip = 'Maximize'
+        }
+    })
+    $window.Add_SourceInitialized({
+        # Windows 11: rounded corners and a dark frame for the borderless window. Ignored on Windows 10.
+        try {
+            $h = (New-Object System.Windows.Interop.WindowInteropHelper $script:ui.Window).Handle
+            [void][WwtStats]::SetWindowAttribute($h, 33, 2)
+            [void][WwtStats]::SetWindowAttribute($h, 20, 1)
+        } catch { }
+    })
     $ui.VersionText.Text = "Version $script:WwtVersion"
     $ui.DataDirText.Text = "Undo data, settings and a log are kept in $(Get-WwtDataDir). Keep this folder: it is how WhyWeTweakin puts your settings back."
     $ui.AboutText.Text = "WhyWeTweakin $script:WwtVersion. $($script:AllTweaks.Count) tweaks, $(@($script:DebloatConfig.packages).Count) removable Store apps and $(@($script:AppConfig.apps).Count) apps to install. The tweak list was gathered from Chris Titus Tech's WinUtil and FrozenTweaks. WhyWeTweakin is independent and not affiliated with either."
