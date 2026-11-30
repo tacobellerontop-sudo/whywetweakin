@@ -32,6 +32,10 @@ jobs:
       - name: Build release files
         shell: powershell
         run: python tools/build.py --require-exe
+      - name: Antivirus (AMSI) scan
+        shell: powershell
+        continue-on-error: true
+        run: .\tests\Test-Amsi.ps1
       - name: Check the .exe, built script and installer
         shell: powershell
         run: .\tests\Test-Release.ps1
