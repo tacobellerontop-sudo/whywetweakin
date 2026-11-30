@@ -2,12 +2,16 @@
 
 A lightweight Windows 10/11 tweaks utility. One PowerShell script, no install.
 
+![Tweaks tab](docs/screenshots/tweaks.png)
+
 - **Tweaks**: 191 performance, privacy, gaming, network and interface tweaks, grouped by what they do and labelled Safe, Moderate or Advanced, each with a one-line explanation.
 - **Debloat**: remove built-in Store apps (Xbox, Clipchamp, News, Solitaire and so on), and reinstall them from the Store later.
 - **Install apps**: pick from about 80 common apps and install, update or uninstall them with winget.
 - **Game Boost**: an automatic game mode. It spots a game starting, gives it High priority, lowers busy background apps (never voice chat, music, recording or anti-cheat), switches to a performance power plan, holds a 0.5 ms timer, and puts everything back when the game closes.
 - **Startup apps**: see everything that starts when you sign in and turn entries off or on.
 - **Undo**: every tweak records the exact values it changes and puts them back on undo. There's also a one-click "Undo everything" and a restore point button.
+
+![Game Boost tab](docs/screenshots/game-boost.png)
 
 ## Run it
 

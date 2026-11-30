@@ -31,8 +31,6 @@ jobs:
           if ($r) { exit 1 }
       - name: Screenshot the window
         shell: powershell
-        env:
-          WWT_PRINT_SCREENSHOTS: '1'
         run: |
           $env:WWT_SCREENSHOT = "$env:RUNNER_TEMP\wwt"
           .\wwt.ps1
