@@ -44,7 +44,7 @@ irm https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main/wwt
 | **Moderate** | Turns off a feature some people use (search indexing, printing, Xbox, sleep options). Read the description first. |
 | **Advanced** | Can break hardware, updates, networking or security. Create a restore point and only use it if you know why you need it. |
 
-"Select recommended" ticks 36 safe tweaks that suit nearly everyone. The app asks before applying anything Advanced and offers a restore point before anything that isn't Safe.
+"Turn on recommended" switches on 36 safe tweaks that suit nearly everyone. The app asks before applying anything Advanced and offers a restore point before anything that isn't Safe.
 
 The full list, with descriptions and where each tweak came from, is in [docs/TWEAKS.md](docs/TWEAKS.md).
 
