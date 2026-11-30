@@ -2,16 +2,20 @@
 
 A lightweight Windows 10/11 tweaks utility. One PowerShell script, no install.
 
-![Tweaks tab](docs/screenshots/tweaks.png)
+![Home page](docs/screenshots/home.png)
 
+- **Home**: live CPU, memory, GPU and network graphs, your hardware, free space on each drive, and the busiest apps right now.
 - **Tweaks**: 191 performance, privacy, gaming, network and interface tweaks, grouped by what they do and labelled Safe, Moderate or Advanced, each with a one-line explanation.
 - **Debloat**: remove built-in Store apps (Xbox, Clipchamp, News, Solitaire and so on), and reinstall them from the Store later.
 - **Install apps**: pick from about 80 common apps and install, update or uninstall them with winget.
-- **Game Boost**: an automatic game mode. It spots a game starting, gives it High priority, lowers busy background apps (never voice chat, music, recording or anti-cheat), switches to a performance power plan, holds a 0.5 ms timer, and puts everything back when the game closes.
+- **Game Boost**: an automatic game mode. It spots a game starting, gives it High priority, lowers busy background apps (never voice chat, music, recording or anti-cheat), switches to a performance power plan, holds a 0.5 ms timer, and puts everything back when the game closes. It learns which apps got in the way of each game and moves them aside straight away next time, and keeps a history of your sessions. It can turn itself on when the app opens, and the app can open minimized when you sign in.
 - **Startup apps**: see everything that starts when you sign in and turn entries off or on.
 - **Undo**: every tweak records the exact values it changes and puts them back on undo. There's also a one-click "Undo everything" and a restore point button.
+- **Updates**: the app checks for a new version when it opens and asks before updating. You can skip a version or turn the check off in Settings.
 
-![Game Boost tab](docs/screenshots/game-boost.png)
+![Tweaks page](docs/screenshots/tweaks.png)
+
+![Game Boost page](docs/screenshots/game-boost.png)
 
 ## Install
 
@@ -21,7 +25,7 @@ Open PowerShell (no need for administrator) and run:
 irm https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main/install.ps1 | iex
 ```
 
-This downloads the [latest release](https://github.com/tacobellerontop-sudo/whywetweakin/releases/latest), installs it for your account in `%LOCALAPPDATA%\Programs\WhyWeTweakin`, adds Start menu and desktop shortcuts, and opens it. Windows asks for administrator rights each time the app starts, because tweaks change system settings. Run the same command again to update. To remove it, uninstall **WhyWeTweakin** from Settings > Apps (the tweaks you applied stay, and so does their undo data).
+This downloads the [latest release](https://github.com/tacobellerontop-sudo/whywetweakin/releases/latest), installs it for your account in `%LOCALAPPDATA%\Programs\WhyWeTweakin`, adds Start menu and desktop shortcuts, and opens it. Windows asks for administrator rights each time the app starts, because tweaks change system settings. The app also tells you when there's a new version and can update itself (it runs the same command). To remove it, uninstall **WhyWeTweakin** from Settings > Apps (the tweaks you applied stay, and so does their undo data).
 
 Prefer not to install? Download **WhyWeTweakin.exe** from the [releases page](https://github.com/tacobellerontop-sudo/whywetweakin/releases/latest) and double-click it.
 

@@ -1269,7 +1269,7 @@ $script:WwtXaml = @'
       </Setter>
     </Style>
 
-    <Style TargetType="TabItem"><Setter Property="Visibility" Value="Collapsed"/></Style>
+    <Style TargetType="TabItem"><Setter Property="Visibility" Value="Collapsed"/><Setter Property="Foreground" Value="#E8EAEF"/></Style>
     <Style TargetType="TabControl">
       <Setter Property="Template">
         <Setter.Value>
