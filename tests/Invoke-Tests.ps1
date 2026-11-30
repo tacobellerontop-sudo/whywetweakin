@@ -192,7 +192,9 @@ Write-Host 'Game Boost' -ForegroundColor Cyan
 $schemeBefore = Get-WwtActivePowerScheme
 $game = Start-Process notepad.exe -PassThru
 $burner = Start-Process cmd.exe -ArgumentList '/c for /l %i in (0,0,1) do rem' -WindowStyle Hidden -PassThru
+# CI runners start child processes below normal priority; make them look like a normal desktop.
 Start-Sleep -Seconds 2
+foreach ($p in $game, $burner) { (Get-Process -Id $p.Id).PriorityClass = 'Normal' }
 $sync = [hashtable]::Synchronized(@{ BoostRun = $true; BoostStatus = ''; Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]' })
 $opts = @{ GamePriority = $true; LowerBackground = $true; PowerPlan = $true; Timer = $true; ClearStandby = $true; CustomGames = @('notepad.exe') }
 $rs = [runspacefactory]::CreateRunspace(); $rs.Open()
