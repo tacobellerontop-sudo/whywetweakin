@@ -13,18 +13,22 @@ A lightweight Windows 10/11 tweaks utility. One PowerShell script, no install.
 
 ![Game Boost tab](docs/screenshots/game-boost.png)
 
-## Run it
+## Install
 
-Open PowerShell **as administrator** and run:
+Open PowerShell (no need for administrator) and run:
+
+```powershell
+irm https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main/install.ps1 | iex
+```
+
+This downloads the [latest release](https://github.com/tacobellerontop-sudo/whywetweakin/releases/latest), installs it for your account in `%LOCALAPPDATA%\Programs\WhyWeTweakin`, adds Start menu and desktop shortcuts, and opens it. Windows asks for administrator rights each time the app starts, because tweaks change system settings. Run the same command again to update. To remove it, uninstall **WhyWeTweakin** from Settings > Apps (the tweaks you applied stay, and so does their undo data).
+
+Prefer not to install? Download **WhyWeTweakin.exe** from the [releases page](https://github.com/tacobellerontop-sudo/whywetweakin/releases/latest) and double-click it.
+
+To run the current development version without installing, open PowerShell as administrator and run:
 
 ```powershell
 irm https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main/wwt.ps1 | iex
-```
-
-Or download the repo and run `wwt.ps1` (it asks for admin rights if needed):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\wwt.ps1
 ```
 
 ## Risk levels
@@ -66,10 +70,18 @@ Undo data and a log live in `%LOCALAPPDATA%\WhyWeTweakin`. The few one-time acti
 | `config/tweaks.json` | Every tweak: category, risk, description, and the registry values, services, tasks, power settings or scripts it changes. |
 | `config/debloat.json` | Store apps the Debloat tab can remove, with their risk and Store ID for reinstalling. |
 | `config/apps.json` | Apps the Install tab offers, by winget ID. |
+| `install.ps1` | The one-line installer: downloads the latest release, adds shortcuts and an uninstall entry. |
+| `tools/launcher/` | Source of `WhyWeTweakin.exe`, a small C# launcher that runs the embedded script without a console window. |
+| `tools/build.py` | Builds the release files into `dist/`. The `.exe` is built on Windows only. |
 | `tests/Invoke-Tests.ps1` | Applies and undoes real tweaks on a Windows machine and checks everything is restored. CI runs it on every pull request. |
+| `tests/Test-Release.ps1` | Starts the built `.exe`, and installs and uninstalls with `install.ps1`. |
 | `tools/check_config.py` | Validates the JSON files and regenerates `docs/TWEAKS.md`. |
 
 Adding a tweak usually means adding one JSON entry. Run `python3 tools/check_config.py` afterwards.
+
+## Releasing
+
+Bump `$script:WwtVersion` in `wwt.ps1`, merge to `main`, then push a matching tag (`git tag v0.2.0 && git push origin v0.2.0`). The Release workflow builds the `.exe`, checks it on Windows, and publishes the release. The installer always picks up the newest one.
 
 ## Notes
 

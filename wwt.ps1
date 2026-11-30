@@ -55,6 +55,8 @@ param(
 )
 
 $script:WwtVersion = '0.1.0'
+# Release builds (tools/build.py) replace the next line with the config files, so the script works offline.
+$script:WwtEmbeddedConfig = $null
 $script:WwtRawBase = 'https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main'
 
 # =============================================================================
@@ -886,6 +888,8 @@ function Get-WwtConfig {
     elseif ($PSScriptRoot) { $local = Join-Path $PSScriptRoot "config\$Name.json" }
     if ($local -and (Test-Path -LiteralPath $local)) {
         $text = [IO.File]::ReadAllText($local)
+    } elseif ($script:WwtEmbeddedConfig) {
+        $text = $script:WwtEmbeddedConfig[$Name]
     } else {
         [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
         $wc = New-Object System.Net.WebClient
@@ -1267,6 +1271,14 @@ function New-WwtHeader {
 function Show-WwtGui {
     [xml]$xml = $script:WwtXaml
     $window = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xml))
+    if ($env:WWT_APP_EXE -and (Test-Path -LiteralPath $env:WWT_APP_EXE)) {
+        # Started from WhyWeTweakin.exe: use its icon for the window and taskbar.
+        try {
+            Add-Type -AssemblyName System.Drawing
+            $ico = [System.Drawing.Icon]::ExtractAssociatedIcon($env:WWT_APP_EXE)
+            $window.Icon = [System.Windows.Interop.Imaging]::CreateBitmapSourceFromHIcon($ico.Handle, [System.Windows.Int32Rect]::Empty, [System.Windows.Media.Imaging.BitmapSizeOptions]::FromEmptyOptions())
+        } catch { }
+    }
     $script:ui = @{ Window = $window }
     foreach ($n in $xml.SelectNodes('//*[@Name]')) { $nm = $n.GetAttribute('Name'); $script:ui[$nm] = $window.FindName($nm) }
     $ui = $script:ui

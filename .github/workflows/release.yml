@@ -1,0 +1,62 @@
+name: Release
+
+# Push a tag like v0.2.0 (matching $script:WwtVersion in wwt.ps1) to publish a release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to release, for example v0.1.0 (must match the version in wwt.ps1)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick the tag
+        shell: powershell
+        run: |
+          $tag = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.tag }}' } else { '${{ github.ref_name }}' }
+          "TAG=$tag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding ascii
+      - name: Validate config
+        shell: powershell
+        run: python tools/check_config.py --check
+      - name: Build
+        shell: powershell
+        run: python tools/build.py --tag $env:TAG
+      - name: Check the build
+        shell: powershell
+        run: .\tests\Test-Release.ps1
+      - name: Publish the release
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = @"
+          ## Install
+
+          Open PowerShell and run:
+
+          ``````powershell
+          irm https://raw.githubusercontent.com/${{ github.repository }}/main/install.ps1 | iex
+          ``````
+
+          This installs WhyWeTweakin for your account with Start menu and desktop shortcuts, and opens it. Run it again to update.
+          Or download **WhyWeTweakin.exe** below and double-click it (no install needed).
+
+          | File | What it is |
+          |---|---|
+          | WhyWeTweakin.exe | The app. Windows asks for administrator rights when it starts. |
+          | WhyWeTweakin.ps1 | The same app as one PowerShell script, for the command line. |
+          | WhyWeTweakin-$($env:TAG).zip | Both of the above plus the README. |
+          | SHA256SUMS.txt | Checksums. |
+          "@
+          $notes | Out-File -FilePath notes.md -Encoding utf8
+          $files = @('dist\WhyWeTweakin.exe', 'dist\WhyWeTweakin.ps1', "dist\WhyWeTweakin-$($env:TAG).zip", 'dist\SHA256SUMS.txt')
+          gh release create $env:TAG @files --repo ${{ github.repository }} --title "WhyWeTweakin $($env:TAG)" --notes-file notes.md --target ${{ github.sha }}
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }

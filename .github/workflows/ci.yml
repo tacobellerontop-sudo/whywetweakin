@@ -29,6 +29,12 @@ jobs:
           $r = Invoke-ScriptAnalyzer -Path .\wwt.ps1 -Severity Error
           $r | Format-Table -AutoSize | Out-String -Width 200 | Write-Host
           if ($r) { exit 1 }
+      - name: Build release files
+        shell: powershell
+        run: python tools/build.py --require-exe
+      - name: Check the .exe, built script and installer
+        shell: powershell
+        run: .\tests\Test-Release.ps1
       - name: Screenshot the window
         shell: powershell
         run: |
