@@ -55,7 +55,7 @@ param(
     [switch]$EngineOnly
 )
 
-$script:WwtVersion = '0.3.0'
+$script:WwtVersion = '0.4.0'
 # Release builds (tools/build.py) replace the next line with the config files, so the script works offline.
 $script:WwtEmbeddedConfig = $null
 $script:WwtRawBase = 'https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main'
@@ -1153,7 +1153,7 @@ $script:WwtXaml = @'
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="WhyWeTweakin" Width="1240" Height="820" MinWidth="1000" MinHeight="640"
         WindowStartupLocation="CenterScreen" Background="#0F1115" Foreground="#E8EAEF"
-        FontFamily="Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
         WindowStyle="None" ResizeMode="CanResize">
   <WindowChrome.WindowChrome>
     <WindowChrome CaptionHeight="38" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" UseAeroCaptionButtons="False"/>
@@ -1225,6 +1225,33 @@ $script:WwtXaml = @'
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Foreground" Value="White"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Effect"><Setter.Value><DropShadowEffect Color="#5B8CFF" BlurRadius="18" ShadowDepth="0" Opacity="0.45"/></Setter.Value></Setter>
+    </Style>
+
+    <Style x:Key="Switch" TargetType="CheckBox">
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="CheckBox">
+            <Border x:Name="Track" Width="42" Height="24" CornerRadius="12" Background="#262B36" BorderBrush="#363C4A" BorderThickness="1">
+              <Ellipse x:Name="Knob" Width="16" Height="16" Fill="#8F97A6" HorizontalAlignment="Left" Margin="4,0,0,0"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="#4A5262"/></Trigger>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentGradient}"/>
+                <Setter TargetName="Track" Property="BorderBrush" Value="Transparent"/>
+                <Setter TargetName="Knob" Property="Fill" Value="White"/>
+                <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
+                <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0"/>
+                <Setter TargetName="Track" Property="Effect"><Setter.Value><DropShadowEffect Color="#5B8CFF" BlurRadius="10" ShadowDepth="0" Opacity="0.5"/></Setter.Value></Setter>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style x:Key="Side" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Background" Value="Transparent"/>
@@ -1282,7 +1309,14 @@ $script:WwtXaml = @'
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bg" Property="Background" Value="#1A1E26"/></Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Bg" Property="Background" Value="#1F2533"/>
+                <Setter TargetName="Bg" Property="Background">
+                  <Setter.Value>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                      <GradientStop Color="#335B8CFF" Offset="0"/>
+                      <GradientStop Color="#0A8B5CF6" Offset="1"/>
+                    </LinearGradientBrush>
+                  </Setter.Value>
+                </Setter>
                 <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
                 <Setter TargetName="Icon" Property="Foreground" Value="#7FA6FF"/>
                 <Setter TargetName="Label" Property="Foreground" Value="#FFFFFF"/>
@@ -1339,8 +1373,8 @@ $script:WwtXaml = @'
     </Style>
 
     <Style x:Key="Card" TargetType="Border">
-      <Setter Property="Background" Value="#181C23"/>
-      <Setter Property="BorderBrush" Value="#222731"/>
+      <Setter Property="Background" Value="#D9181C24"/>
+      <Setter Property="BorderBrush" Value="#262C38"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="12"/>
       <Setter Property="Padding" Value="18,16"/>
@@ -1350,8 +1384,8 @@ $script:WwtXaml = @'
       <Setter Property="Margin" Value="0,0,14,14"/>
     </Style>
     <Style x:Key="Row" TargetType="Border">
-      <Setter Property="Background" Value="#181C23"/>
-      <Setter Property="BorderBrush" Value="#20252E"/>
+      <Setter Property="Background" Value="#CC181C24"/>
+      <Setter Property="BorderBrush" Value="#222833"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="10"/>
       <Setter Property="Padding" Value="14,11"/>
@@ -1523,6 +1557,13 @@ $script:WwtXaml = @'
 
     <!-- Main -->
     <Grid Grid.Column="1">
+      <Grid.Background>
+        <RadialGradientBrush Center="0.9,0" GradientOrigin="0.9,0" RadiusX="0.75" RadiusY="0.65">
+          <GradientStop Color="#1B2542" Offset="0"/>
+          <GradientStop Color="#141827" Offset="0.45"/>
+          <GradientStop Color="#0F1115" Offset="1"/>
+        </RadialGradientBrush>
+      </Grid.Background>
       <Grid.RowDefinitions>
         <RowDefinition Height="38"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
@@ -1586,34 +1627,75 @@ $script:WwtXaml = @'
               <UniformGrid Columns="4" Margin="0,0,-14,0">
                 <Border Style="{StaticResource Tile}">
                   <StackPanel>
-                    <TextBlock Text="Processor" Style="{StaticResource Label}"/>
-                    <TextBlock Name="CpuValue" Text="-" Style="{StaticResource Big}"/>
-                    <TextBlock Name="CpuSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,0,0,10"/>
-                    <Canvas Name="CpuChart" Height="44" ClipToBounds="True"><Polyline Name="CpuLine" Stroke="#5B8CFF" StrokeThickness="1.6"/></Canvas>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <Grid Width="68" Height="68">
+                        <Ellipse Stroke="#252A35" StrokeThickness="6"/>
+                        <Path Name="CpuRing" Stroke="#5B8CFF" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                          <Path.Effect><DropShadowEffect Color="#5B8CFF" BlurRadius="12" ShadowDepth="0" Opacity="0.6"/></Path.Effect>
+                        </Path>
+                        <TextBlock Name="CpuValue" Text="-" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Grid>
+                      <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Processor" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Name="CpuSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                      </StackPanel>
+                    </Grid>
+                    <Canvas Name="CpuChart" Height="40" Margin="0,14,0,0" ClipToBounds="True"><Polyline Name="CpuLine" Stroke="#5B8CFF" StrokeThickness="1.6" StrokeLineJoin="Round"/></Canvas>
                   </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Tile}">
                   <StackPanel>
-                    <TextBlock Text="Memory" Style="{StaticResource Label}"/>
-                    <TextBlock Name="MemValue" Text="-" Style="{StaticResource Big}"/>
-                    <TextBlock Name="MemSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,0,0,10"/>
-                    <Canvas Name="MemChart" Height="44" ClipToBounds="True"><Polyline Name="MemLine" Stroke="#8B5CF6" StrokeThickness="1.6"/></Canvas>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <Grid Width="68" Height="68">
+                        <Ellipse Stroke="#252A35" StrokeThickness="6"/>
+                        <Path Name="MemRing" Stroke="#8B5CF6" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                          <Path.Effect><DropShadowEffect Color="#8B5CF6" BlurRadius="12" ShadowDepth="0" Opacity="0.6"/></Path.Effect>
+                        </Path>
+                        <TextBlock Name="MemValue" Text="-" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Grid>
+                      <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Memory" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Name="MemSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                      </StackPanel>
+                    </Grid>
+                    <Canvas Name="MemChart" Height="40" Margin="0,14,0,0" ClipToBounds="True"><Polyline Name="MemLine" Stroke="#8B5CF6" StrokeThickness="1.6" StrokeLineJoin="Round"/></Canvas>
                   </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Tile}">
                   <StackPanel>
-                    <TextBlock Text="Graphics" Style="{StaticResource Label}"/>
-                    <TextBlock Name="GpuValue" Text="-" Style="{StaticResource Big}"/>
-                    <TextBlock Name="GpuSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,0,0,10"/>
-                    <Canvas Name="GpuChart" Height="44" ClipToBounds="True"><Polyline Name="GpuLine" Stroke="#38C793" StrokeThickness="1.6"/></Canvas>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <Grid Width="68" Height="68">
+                        <Ellipse Stroke="#252A35" StrokeThickness="6"/>
+                        <Path Name="GpuRing" Stroke="#38C793" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+                          <Path.Effect><DropShadowEffect Color="#38C793" BlurRadius="12" ShadowDepth="0" Opacity="0.6"/></Path.Effect>
+                        </Path>
+                        <TextBlock Name="GpuValue" Text="-" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Grid>
+                      <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Graphics" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Name="GpuSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
+                      </StackPanel>
+                    </Grid>
+                    <Canvas Name="GpuChart" Height="40" Margin="0,14,0,0" ClipToBounds="True"><Polyline Name="GpuLine" Stroke="#38C793" StrokeThickness="1.6" StrokeLineJoin="Round"/></Canvas>
                   </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Tile}">
                   <StackPanel>
-                    <TextBlock Text="Network" Style="{StaticResource Label}"/>
-                    <TextBlock Name="NetValue" Text="-" Style="{StaticResource Big}"/>
-                    <TextBlock Name="NetSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,0,0,10"/>
-                    <Canvas Name="NetChart" Height="44" ClipToBounds="True"><Polyline Name="NetLine" Stroke="#F5A524" StrokeThickness="1.6"/></Canvas>
+                    <Grid>
+                      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                      <Border Width="68" Height="68" CornerRadius="34" Background="#2A2416">
+                        <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="24" Foreground="#F5A524" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      </Border>
+                      <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Network" FontSize="14" FontWeight="SemiBold"/>
+                        <TextBlock Name="NetValue" Text="-" FontSize="16" FontWeight="SemiBold" Margin="0,3,0,0"/>
+                        <TextBlock Name="NetSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis"/>
+                      </StackPanel>
+                    </Grid>
+                    <Canvas Name="NetChart" Height="40" Margin="0,14,0,0" ClipToBounds="True"><Polyline Name="NetLine" Stroke="#F5A524" StrokeThickness="1.6"/></Canvas>
                   </StackPanel>
                 </Border>
               </UniformGrid>
@@ -1628,7 +1710,7 @@ $script:WwtXaml = @'
                     <StackPanel>
                       <TextBlock Text="Quick actions" Style="{StaticResource CardTitle}"/>
                       <WrapPanel>
-                        <Button Name="QuickRecommendedBtn" Content="Pick recommended tweaks" Style="{StaticResource Primary}"/>
+                        <Button Name="QuickRecommendedBtn" Content="Turn on recommended tweaks" Style="{StaticResource Primary}"/>
                         <Button Name="QuickBoostBtn" Content="Turn on Game Boost"/>
                         <Button Name="QuickCleanBtn" Content="Clean temporary files"/>
                         <Button Name="QuickRestoreBtn" Content="Create restore point"/>
@@ -1666,11 +1748,9 @@ $script:WwtXaml = @'
               </DockPanel>
               <WrapPanel Name="CategoryChips" Margin="0,0,0,6"/>
               <WrapPanel>
-                <Button Name="SelectRecommendedBtn" Content="Select recommended"/>
-                <Button Name="ClearTweaksBtn" Content="Clear selection"/>
-                <Button Name="ApplyTweaksBtn" Content="Apply selected" Style="{StaticResource Primary}"/>
-                <Button Name="UndoTweaksBtn" Content="Undo selected"/>
-                <TextBlock Name="TweakCount" VerticalAlignment="Center" Style="{StaticResource Label}" FontSize="13" Margin="6,0,0,8"/>
+                <Button Name="ApplyRecommendedBtn" Content="Turn on recommended" Style="{StaticResource Primary}"/>
+                <TextBlock Name="TweakCount" VerticalAlignment="Center" Style="{StaticResource Label}" FontSize="13" Margin="6,0,0,8"
+                           Text="Flip a switch to turn a tweak on. Flip it back to undo it."/>
               </WrapPanel>
             </StackPanel>
             <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0"><StackPanel Name="TweakPanel"/></ScrollViewer>
@@ -1933,6 +2013,48 @@ function New-WwtRow {
     $border.Style = $script:ui.Window.FindResource('Row')
     $border.Child = $check
     return @{ Border = $border; Check = $check; Status = $status; Name = $name }
+}
+
+function New-WwtTweakRow {
+    param([string]$Title, [string]$Description, [object[]]$Pills, [switch]$Action)
+    $grid = New-Object System.Windows.Controls.Grid
+    $c1 = New-Object System.Windows.Controls.ColumnDefinition
+    $c2 = New-Object System.Windows.Controls.ColumnDefinition; $c2.Width = [System.Windows.GridLength]::Auto
+    $grid.ColumnDefinitions.Add($c1); $grid.ColumnDefinitions.Add($c2)
+    $stack = New-Object System.Windows.Controls.StackPanel
+    $head = New-Object System.Windows.Controls.WrapPanel
+    $name = New-Object System.Windows.Controls.TextBlock
+    $name.Text = $Title; $name.FontWeight = 'SemiBold'; $name.FontSize = 13.5
+    [void]$head.Children.Add($name)
+    foreach ($p in $Pills) { if ($p) { [void]$head.Children.Add($p) } }
+    $status = New-Object System.Windows.Controls.TextBlock
+    $status.Margin = New-Object System.Windows.Thickness 10, 0, 0, 0
+    $status.Foreground = New-WwtBrush '#8FB3FF'; $status.FontSize = 12; $status.VerticalAlignment = 'Center'
+    [void]$head.Children.Add($status)
+    [void]$stack.Children.Add($head)
+    if ($Description) {
+        $desc = New-WwtText $Description '#8F97A6' 12.5
+        $desc.Margin = New-Object System.Windows.Thickness 0, 3, 0, 0
+        [void]$stack.Children.Add($desc)
+    }
+    [void]$grid.Children.Add($stack)
+    if ($Action) {
+        $ctl = New-Object System.Windows.Controls.Button
+        $ctl.Content = 'Run'
+        $ctl.Padding = New-Object System.Windows.Thickness 16, 5, 16, 5
+        $ctl.Margin = New-Object System.Windows.Thickness 16, 0, 0, 0
+        $ctl.VerticalAlignment = 'Center'
+    } else {
+        $ctl = New-Object System.Windows.Controls.CheckBox
+        $ctl.Style = $script:ui.Window.FindResource('Switch')
+        $ctl.Margin = New-Object System.Windows.Thickness 16, 0, 0, 0
+    }
+    [System.Windows.Controls.Grid]::SetColumn($ctl, 1)
+    [void]$grid.Children.Add($ctl)
+    $border = New-Object System.Windows.Controls.Border
+    $border.Style = $script:ui.Window.FindResource('Row')
+    $border.Child = $grid
+    return @{ Border = $border; Control = $ctl; StatusText = $status; Status = '' }
 }
 
 function New-WwtHeader {
@@ -2244,7 +2366,7 @@ function Show-WwtGui {
     $global:WwtSync = [hashtable]::Synchronized(@{ Log = New-Object 'System.Collections.Concurrent.ConcurrentQueue[string]'; StatsRun = $true })
     $script:Job = $null
     $script:Background = New-Object System.Collections.ArrayList
-    $script:ActionButtons = @('RestorePointBtn', 'UndoAllBtn', 'ApplyTweaksBtn', 'UndoTweaksBtn', 'RefreshAppxBtn', 'RemoveBloatBtn',
+    $script:ActionButtons = @('RestorePointBtn', 'UndoAllBtn', 'ApplyRecommendedBtn', 'QuickRecommendedBtn', 'RefreshAppxBtn', 'RemoveBloatBtn',
         'ReinstallBloatBtn', 'CheckInstalledBtn', 'InstallAppsBtn', 'UninstallAppsBtn', 'UpgradeAllBtn', 'RefreshStartupBtn',
         'DisableStartupBtn', 'EnableStartupBtn', 'QuickCleanBtn', 'QuickRestoreBtn') | ForEach-Object { $ui[$_] }
 
@@ -2292,7 +2414,7 @@ function Show-WwtGui {
     function script:Start-WwtJob {
         param([string]$Title, [scriptblock]$Work, [hashtable]$Arguments, [scriptblock]$OnDone)
         if ($script:Job) { [void][System.Windows.MessageBox]::Show('Please wait for the current task to finish.', 'WhyWeTweakin'); return }
-        foreach ($b in $script:ActionButtons) { $b.IsEnabled = $false }
+        foreach ($b in @($script:ActionButtons) + @($script:TweakToggles)) { $b.IsEnabled = $false }
         $script:ui.BusyText.Text = $Title
         $script:ui.BusyPill.Visibility = 'Visible'
         $script:Job = New-WwtRunspace -Work $Work -Arguments $Arguments -Engine
@@ -2327,7 +2449,7 @@ function Show-WwtGui {
         $job = $script:Job
         if ($job -and $job.Handle.IsCompleted) {
             $script:Job = $null
-            foreach ($b in $script:ActionButtons) { $b.IsEnabled = $true }
+            foreach ($b in @($script:ActionButtons) + @($script:TweakToggles)) { $b.IsEnabled = $true }
             $script:ui.BusyPill.Visibility = 'Collapsed'
             Complete-WwtRunspace $job
         }
@@ -2376,20 +2498,33 @@ function Show-WwtGui {
         return @{ Rx = $rx; Tx = $tx; At = Get-Date }
     }
 
+    function script:Set-WwtRing {
+        param($Path, [double]$Percent)
+        # Arc around a 68 px gauge (radius 31, starting at 12 o'clock).
+        $p = [math]::Max(0.001, [math]::Min(0.999, $Percent / 100))
+        $a = $p * 2 * [math]::PI
+        $inv = [Globalization.CultureInfo]::InvariantCulture
+        $x = (34 + 31 * [math]::Sin($a)).ToString('0.##', $inv)
+        $y = (34 - 31 * [math]::Cos($a)).ToString('0.##', $inv)
+        $large = [int]($p -gt 0.5)
+        $Path.Data = [System.Windows.Media.Geometry]::Parse("M 34,3 A 31,31 0 $large 1 $x,$y")
+    }
+
     function script:Update-WwtLiveStats {
         $u = $script:ui
         $cpu = [WwtStats]::Cpu()
-        if ($cpu -ge 0) { $u.CpuValue.Text = ('{0:0}%' -f $cpu); Add-WwtSample Cpu $cpu }
+        if ($cpu -ge 0) { $u.CpuValue.Text = ('{0:0}%' -f $cpu); Add-WwtSample Cpu $cpu; Set-WwtRing $u.CpuRing $cpu }
         $mem = [WwtStats]::Memory()
         if ($mem[0] -gt 0) {
             $used = [double]$mem[0] - [double]$mem[1]
             $pct = $used / [double]$mem[0] * 100
             $u.MemValue.Text = ('{0:0}%' -f $pct)
+            Set-WwtRing $u.MemRing $pct
             $u.MemSub.Text = "$(Format-WwtBytes $used) of $(Format-WwtBytes ([double]$mem[0]) 0) in use"
             Add-WwtSample Mem $pct
         }
         $stats = $global:WwtSync.Stats
-        if ($stats -and $null -ne $stats.Gpu) { $u.GpuValue.Text = ('{0:0}%' -f $stats.Gpu); Add-WwtSample Gpu $stats.Gpu }
+        if ($stats -and $null -ne $stats.Gpu) { $u.GpuValue.Text = ('{0:0}%' -f $stats.Gpu); Add-WwtSample Gpu $stats.Gpu; Set-WwtRing $u.GpuRing $stats.Gpu }
         $net = Get-WwtNetBytes
         if ($script:NetPrev) {
             $secs = ($net.At - $script:NetPrev.At).TotalSeconds
@@ -2475,10 +2610,7 @@ function Show-WwtGui {
         if ($script:BloatChecked) { $script:ui.HomeBloat.Text = [string]$inst.Count }
     }
 
-    $ui.QuickRecommendedBtn.Add_Click({
-        foreach ($row in $script:TweakRows.Values) { $row.Check.IsChecked = [bool]$row.Tweak.recommended }
-        Set-WwtPage 1
-    })
+    $ui.QuickRecommendedBtn.Add_Click({ Set-WwtPage 1; Invoke-WwtApplyRecommended })
     $ui.QuickBoostBtn.Add_Click({ if ($script:Boost) { Stop-WwtBoost } else { Start-WwtBoost } })
     $ui.QuickRestoreBtn.Add_Click({ Start-WwtJob -Title 'Creating restore point' -Work $script:TweakWork -Arguments @{ Mode = 'RestorePoint' } -OnDone { } })
     $ui.QuickCleanBtn.Add_Click({
@@ -2504,6 +2636,7 @@ function Show-WwtGui {
         $rb.Add_Checked({ param($s, $e) if ($s.Content -eq 'All') { $script:TweakCategory = '' } else { $script:TweakCategory = [string]$s.Content }; Update-WwtTweakFilter })
         [void]$ui.CategoryChips.Children.Add($rb)
     }
+    $script:TweakToggles = New-Object System.Collections.ArrayList
     foreach ($cat in $script:TweakConfig.categories) {
         $items = @($script:AllTweaks | Where-Object { $_.category -eq $cat } | Sort-Object { $script:RiskOrder[$_.risk] }, name)
         if (-not $items) { continue }
@@ -2515,19 +2648,22 @@ function Show-WwtGui {
             if ($t.action) { $pills += New-WwtPill 'One-time' '#262B35' }
             if ($t.reboot) { $pills += New-WwtPill 'Restart' '#262B35' } elseif ($t.signOut) { $pills += New-WwtPill 'Sign out' '#262B35' }
             if ($t.recommended) { $pills += New-WwtPill 'Recommended' '#1F2C4D' '#9DB8FF' }
-            $row = New-WwtRow -Title $t.name -Description $t.description -Pills $pills
+            $row = New-WwtTweakRow -Title $t.name -Description $t.description -Pills $pills -Action:([bool]$t.action)
             $row.Border.ToolTip = "id: $($t.id)`nSource: $(@($t.source) -join ', ')`n$($risks.($t.risk))"
             $row.Tweak = $t
             $script:TweakRows[$t.id] = $row
             [void]$ui.TweakPanel.Children.Add($row.Border)
-            $row.Check.Add_Checked({ Update-WwtTweakCount })
-            $row.Check.Add_Unchecked({ Update-WwtTweakCount })
+            $row.Control.Tag = $t.id
+            [void]$script:TweakToggles.Add($row.Control)
+            if ($t.action) { $row.Control.Add_Click({ param($s, $e) Invoke-WwtTweakToggle -Id $s.Tag -On $true }) }
+            else { $row.Control.Add_Click({ param($s, $e) Invoke-WwtTweakToggle -Id $s.Tag -On ([bool]$s.IsChecked) }) }
         }
     }
 
     function script:Update-WwtTweakCount {
-        $n = @($script:TweakRows.Values | Where-Object { $_.Check.IsChecked }).Count
-        $script:ui.TweakCount.Text = "$n selected"
+        $on = @($script:TweakRows.Values | Where-Object { -not $_.Tweak.action -and $_.Control.IsChecked }).Count
+        $total = @($script:TweakRows.Values | Where-Object { -not $_.Tweak.action }).Count
+        $script:ui.TweakCount.Text = "$on of $total on. Flip a switch to turn a tweak on, and flip it back to undo it."
     }
 
     function script:Update-WwtTweakFilter {
@@ -2551,19 +2687,17 @@ function Show-WwtGui {
         $store = Get-WwtStore
         foreach ($row in $script:TweakRows.Values) {
             $s = Get-WwtTweakStatus -Tweak $row.Tweak -Store $store
-            $row.Status.Text = $s
-            if ($s -eq 'Already set') { $row.Status.Foreground = New-WwtBrush '#8FB3FF' } else { $row.Status.Foreground = New-WwtBrush '#5FD08A' }
+            $row.Status = $s
+            if ($row.Tweak.action) { continue }
+            $row.Control.IsChecked = [bool]$s
+            if ($s -eq 'Already set') { $row.StatusText.Text = 'Already set in Windows' } else { $row.StatusText.Text = '' }
         }
         $script:ui.HomeTweaks.Text = [string]@($store.applied.Keys).Count
+        Update-WwtTweakCount
     }
 
     $ui.TweakSearch.Add_TextChanged({ Update-WwtTweakFilter })
     foreach ($c in 'ShowSafe', 'ShowModerate', 'ShowAdvanced') { $ui[$c].Add_Click({ Update-WwtTweakFilter }) }
-
-    $ui.SelectRecommendedBtn.Add_Click({
-        foreach ($row in $script:TweakRows.Values) { $row.Check.IsChecked = [bool]$row.Tweak.recommended }
-    })
-    $ui.ClearTweaksBtn.Add_Click({ foreach ($row in $script:TweakRows.Values) { $row.Check.IsChecked = $false } })
 
     $script:TweakWork = {
         if ($WwtArgs.Mode -eq 'UndoAll') { Invoke-WwtUndoAll -AllTweaks $WwtArgs.All }
@@ -2571,28 +2705,53 @@ function Show-WwtGui {
         else { Invoke-WwtTweakBatch -Tweaks $WwtArgs.Tweaks -Mode $WwtArgs.Mode -RestorePoint:$WwtArgs.RestorePoint }
     }
 
-    $ui.ApplyTweaksBtn.Add_Click({
-        $sel = @($script:TweakRows.Values | Where-Object { $_.Check.IsChecked } | ForEach-Object { $_.Tweak })
-        if (-not $sel) { [void][System.Windows.MessageBox]::Show('Tick the tweaks you want first.', 'WhyWeTweakin'); return }
-        $adv = @($sel | Where-Object { $_.risk -eq 'advanced' })
+    # Asks the questions that come before applying (advanced warning, restore point). Returns $null when cancelled.
+    function script:Confirm-WwtApply {
+        param([object[]]$Tweaks)
+        $adv = @($Tweaks | Where-Object { $_.risk -eq 'advanced' })
         if ($adv) {
             $names = ($adv | ForEach-Object { " - $($_.name)" }) -join "`n"
-            $r = [System.Windows.MessageBox]::Show("These advanced tweaks can break things:`n`n$names`n`nApply them anyway?", 'WhyWeTweakin', 'YesNo', 'Warning')
-            if ($r -ne 'Yes') { return }
+            $r = [System.Windows.MessageBox]::Show("This can break things:`n`n$names`n`nTurn it on anyway?", 'WhyWeTweakin', 'YesNo', 'Warning')
+            if ($r -ne 'Yes') { return $null }
         }
         $rp = $false
-        if (@($sel | Where-Object { $_.risk -ne 'safe' })) {
+        if (@($Tweaks | Where-Object { $_.risk -ne 'safe' })) {
             $r = [System.Windows.MessageBox]::Show('Create a System Restore point first? (Recommended for moderate and advanced tweaks.)', 'WhyWeTweakin', 'YesNoCancel', 'Question')
-            if ($r -eq 'Cancel') { return }
+            if ($r -eq 'Cancel') { return $null }
             $rp = ($r -eq 'Yes')
         }
-        Start-WwtJob -Title 'Applying tweaks' -Work $script:TweakWork -Arguments @{ Mode = 'Apply'; Tweaks = $sel; RestorePoint = $rp } -OnDone { Update-WwtTweakStatus }
-    })
-    $ui.UndoTweaksBtn.Add_Click({
-        $sel = @($script:TweakRows.Values | Where-Object { $_.Check.IsChecked } | ForEach-Object { $_.Tweak })
-        if (-not $sel) { [void][System.Windows.MessageBox]::Show('Tick the tweaks you want to undo first.', 'WhyWeTweakin'); return }
-        Start-WwtJob -Title 'Undoing tweaks' -Work $script:TweakWork -Arguments @{ Mode = 'Undo'; Tweaks = $sel } -OnDone { Update-WwtTweakStatus }
-    })
+        return @{ RestorePoint = $rp }
+    }
+
+    function script:Invoke-WwtTweakToggle {
+        param([string]$Id, [bool]$On)
+        $row = $script:TweakRows[$Id]
+        $t = $row.Tweak
+        if ($script:Job) { [void][System.Windows.MessageBox]::Show('Please wait for the current task to finish.', 'WhyWeTweakin'); Update-WwtTweakStatus; return }
+        if ($On) {
+            $c = Confirm-WwtApply @($t)
+            if (-not $c) { Update-WwtTweakStatus; return }
+            $title = "Turning on $($t.name)"
+            if ($t.action) { $title = "Running $($t.name)" }
+            Start-WwtJob -Title $title -Work $script:TweakWork -Arguments @{ Mode = 'Apply'; Tweaks = @($t); RestorePoint = $c.RestorePoint } -OnDone { Update-WwtTweakStatus; Update-WwtDrives }
+        } else {
+            if ($row.Status -eq 'Already set') {
+                [void][System.Windows.MessageBox]::Show("Windows already had this setting before WhyWeTweakin changed anything, so there is nothing to undo.", 'WhyWeTweakin')
+                Update-WwtTweakStatus; return
+            }
+            Start-WwtJob -Title "Undoing $($t.name)" -Work $script:TweakWork -Arguments @{ Mode = 'Undo'; Tweaks = @($t) } -OnDone { Update-WwtTweakStatus }
+        }
+    }
+
+    function script:Invoke-WwtApplyRecommended {
+        $todo = @($script:TweakRows.Values | Where-Object { $_.Tweak.recommended -and -not $_.Tweak.action -and -not $_.Status } | ForEach-Object { $_.Tweak })
+        if (-not $todo) { [void][System.Windows.MessageBox]::Show('All the recommended tweaks are already on.', 'WhyWeTweakin'); return }
+        $r = [System.Windows.MessageBox]::Show("Turn on $($todo.Count) recommended tweaks? They are all Safe, and each one can be undone.", 'WhyWeTweakin', 'YesNo', 'Question')
+        if ($r -ne 'Yes') { return }
+        Start-WwtJob -Title 'Turning on recommended tweaks' -Work $script:TweakWork -Arguments @{ Mode = 'Apply'; Tweaks = $todo } -OnDone { Update-WwtTweakStatus }
+    }
+    $ui.ApplyRecommendedBtn.Add_Click({ Invoke-WwtApplyRecommended })
+
     $ui.UndoAllBtn.Add_Click({
         $r = [System.Windows.MessageBox]::Show('Undo every tweak WhyWeTweakin has applied on this PC?', 'WhyWeTweakin', 'YesNo', 'Question')
         if ($r -ne 'Yes') { return }
@@ -3018,7 +3177,6 @@ function Show-WwtGui {
         # CI only: render each page to a PNG instead of showing the window.
         Update-WwtTweakStatus; Update-WwtTweakCount; Update-WwtStartupList; Update-WwtDrives
         Show-WwtHardware (& $script:HardwareWork)
-        foreach ($row in @($script:TweakRows.Values)) { $row.Check.IsChecked = [bool]$row.Tweak.recommended }
         $window.ShowActivated = $false
         $window.Show()
         Start-WwtStatsSampler
