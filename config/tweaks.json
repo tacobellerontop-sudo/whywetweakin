@@ -190,6 +190,12 @@
           "name": "AutoUpdateEnabled",
           "type": "DWord",
           "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\LocationAndSensors",
+          "name": "DisableLocation",
+          "type": "DWord",
+          "value": 1
         }
       ],
       "services": [
@@ -239,6 +245,18 @@
           "name": "Enabled",
           "type": "DWord",
           "value": 0
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\HandwritingErrorReports",
+          "name": "PreventHandwritingErrorReports",
+          "type": "DWord",
+          "value": 1
+        },
+        {
+          "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\TabletPC",
+          "name": "PreventHandwritingDataSharing",
+          "type": "DWord",
+          "value": 1
         }
       ],
       "recommended": true
@@ -473,6 +491,12 @@
         {
           "path": "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System",
           "name": "AllowCrossDeviceClipboard",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Clipboard",
+          "name": "EnableCloudClipboard",
           "type": "DWord",
           "value": 0
         }
@@ -766,6 +790,12 @@
         {
           "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\ContentDeliveryManager",
           "name": "SubscribedContent-310093Enabled",
+          "type": "DWord",
+          "value": 0
+        },
+        {
+          "path": "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\SystemSettings\\AccountNotifications",
+          "name": "EnableAccountNotifications",
           "type": "DWord",
           "value": 0
         }
@@ -2273,6 +2303,25 @@
       "reboot": true
     },
     {
+      "id": "global-timer-resolution",
+      "name": "Let timer requests apply system-wide",
+      "category": "Gaming",
+      "risk": "advanced",
+      "description": "On Windows 11, makes a high-resolution timer requested by one app (like Game Boost's 0.5 ms timer) apply to every app again, as on Windows 10. Uses a little more power.",
+      "source": [
+        "FrozenTweaks"
+      ],
+      "registry": [
+        {
+          "path": "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Session Manager\\kernel",
+          "name": "GlobalTimerResolutionRequests",
+          "type": "DWord",
+          "value": 1
+        }
+      ],
+      "reboot": true
+    },
+    {
       "id": "msi-mode",
       "name": "Use message-signaled interrupts (MSI)",
       "category": "Gaming",
@@ -2342,6 +2391,11 @@
         {
           "subgroup": "54533251-82be-4824-96c1-47b60b740d00",
           "setting": "0cc5b647-c1df-4637-891a-dec35c318583",
+          "ac": 100
+        },
+        {
+          "subgroup": "54533251-82be-4824-96c1-47b60b740d00",
+          "setting": "ea062031-0e34-4ff1-9b6d-eb1059334028",
           "ac": 100
         }
       ]

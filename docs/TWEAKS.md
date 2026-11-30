@@ -2,13 +2,13 @@
 
 Generated from `config/tweaks.json` by `tools/check_config.py`. Don't edit by hand.
 
-190 tweaks. Sources: [WinUtil](https://github.com/ChrisTitusTech/winutil) and [FrozenTweaks](https://frozentweaks.com/tweaks); tweaks both had are merged into one entry.
+191 tweaks. Sources: [WinUtil](https://github.com/ChrisTitusTech/winutil) and [FrozenTweaks](https://frozentweaks.com/tweaks); tweaks both had are merged into one entry.
 
 ## Risk levels
 
 - **Safe** (83): Comfort and privacy settings. Nothing stops working, and undo puts it back exactly.
 - **Moderate** (68): Turns off a feature some people use (search indexing, printing, Xbox, sleep options). Read the description first.
-- **Advanced** (39): Can break hardware, updates, networking or security. Create a restore point and only use if you know why you need it.
+- **Advanced** (40): Can break hardware, updates, networking or security. Create a restore point and only use if you know why you need it.
 
 Every tweak except the one-time cleanup actions can be undone. WhyWeTweakin records the exact value of every registry entry, service, scheduled task and power setting before changing it, and puts that value back on undo.
 
@@ -126,6 +126,7 @@ Every tweak except the one-time cleanup actions can be undone. WhyWeTweakin reco
 | Turn off Game Mode `disable-game-mode` | Moderate | Turns off Windows Game Mode. Game Mode helps most PCs; turn it off only if a game stutters with it on. | WinUtil + FrozenTweaks |
 | Turn off multiplane overlay (MPO) `disable-mpo` _(restart)_ | Moderate | Fixes flicker and black screens some NVIDIA and AMD cards have with multiplane overlay. | WinUtil + FrozenTweaks |
 | Turn on hardware GPU scheduling `enable-hags` _(restart)_ | Moderate | Lets the graphics card manage its own memory scheduling (HAGS). Needed for DLSS frame generation; occasionally causes stutter on older cards. | FrozenTweaks |
+| Let timer requests apply system-wide `global-timer-resolution` _(restart)_ | Advanced | On Windows 11, makes a high-resolution timer requested by one app (like Game Boost's 0.5 ms timer) apply to every app again, as on Windows 10. Uses a little more power. | FrozenTweaks |
 | Skip Defender scans in game folders `defender-game-exclusions` | Advanced | Adds Microsoft Defender exclusions for C:\Games and the Steam, Epic and Riot install folders that exist on this PC. Faster loading, but files there are not scanned. | FrozenTweaks |
 | Turn off dynamic tick `disable-dynamic-tick` _(restart)_ | Advanced | Makes the system timer tick at a steady rate, which can smooth frame times. Uses more power; not for laptops. | FrozenTweaks |
 | Turn off the HPET device `disable-hpet` _(restart)_ | Advanced | Disables the High Precision Event Timer device so Windows uses the CPU's faster timer. Results vary by PC; test your games before and after. | FrozenTweaks |

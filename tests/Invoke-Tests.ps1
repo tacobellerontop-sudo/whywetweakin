@@ -187,6 +187,41 @@ Remove-WwtRegValue -Path $run -Name 'WwtTestEntry'
 Remove-WwtRegValue -Path $item.Approved -Name 'WwtTestEntry'
 Remove-Item -Path $p -Recurse -Force -ErrorAction SilentlyContinue
 
+# -------------------------------------------------------------------- game boost
+Write-Host 'Game Boost' -ForegroundColor Cyan
+$schemeBefore = Get-WwtActivePowerScheme
+$game = Start-Process notepad.exe -PassThru
+$burner = Start-Process cmd.exe -ArgumentList '/c for /l %i in (0,0,1) do rem' -WindowStyle Hidden -PassThru
+Start-Sleep -Seconds 2
+$sync = [hashtable]::Synchronized(@{ BoostRun = $true; BoostStatus = '' })
+$opts = @{ GamePriority = $true; LowerBackground = $true; PowerPlan = $true; Timer = $true; ClearStandby = $true; CustomGames = @('notepad.exe') }
+$rs = [runspacefactory]::CreateRunspace(); $rs.Open()
+$rs.SessionStateProxy.SetVariable('sync', $sync)
+$rs.SessionStateProxy.SetVariable('opts', $opts)
+$rs.SessionStateProxy.SetVariable('wwt', (Join-Path $root 'wwt.ps1'))
+$bps = [powershell]::Create(); $bps.Runspace = $rs
+[void]$bps.AddScript('. $wwt -EngineOnly; Invoke-WwtGameBoostLoop -Sync $sync -Options $opts')
+$handle = $bps.BeginInvoke()
+Start-Sleep -Seconds 12
+Assert ($sync.BoostStatus -like 'Boosting notepad*') "game detected ($($sync.BoostStatus))"
+Assert ([string](Get-Process -Id $game.Id).PriorityClass -eq 'High') 'game raised to High priority'
+Assert ([string](Get-Process -Id $burner.Id).PriorityClass -eq 'BelowNormal') 'busy background app lowered'
+$tmax = [uint32]0; $tmin = [uint32]0; $tcur = [uint32]0
+[void][WwtNative]::NtQueryTimerResolution([ref]$tmax, [ref]$tmin, [ref]$tcur)
+Assert ($tcur -le 5000) "timer resolution held ($($tcur / 10000) ms)"
+Stop-Process -Id $game.Id -Force
+Start-Sleep -Seconds 5
+Assert ($sync.BoostStatus -eq 'Waiting for a game') "back to waiting after the game closed ($($sync.BoostStatus))"
+Assert ([string](Get-Process -Id $burner.Id).PriorityClass -eq 'Normal') 'background app priority put back'
+Assert ((Get-WwtActivePowerScheme) -eq $schemeBefore) 'power plan put back'
+$sync.BoostRun = $false
+[void]$handle.AsyncWaitHandle.WaitOne(10000)
+Assert ($handle.IsCompleted -and $sync.BoostStatus -eq 'Off') 'Game Boost stops cleanly'
+foreach ($e in $bps.Streams.Error) { Assert $false "Game Boost error: $e" }
+$bps.Dispose(); $rs.Close()
+Stop-Process -Id $burner.Id -Force -ErrorAction SilentlyContinue
+Get-CimInstance Win32_Process -Filter "ParentProcessId=$($burner.Id)" -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+
 # -------------------------------------------------------------------- command line
 Write-Host 'Command line' -ForegroundColor Cyan
 $listOut = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'wwt.ps1') -List 2>&1 | Out-String

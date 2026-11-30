@@ -2,9 +2,10 @@
 
 A lightweight Windows 10/11 tweaks utility. One PowerShell script, no install.
 
-- **Tweaks**: 190 performance, privacy, gaming, network and interface tweaks, grouped by what they do and labelled Safe, Moderate or Advanced, each with a one-line explanation.
+- **Tweaks**: 191 performance, privacy, gaming, network and interface tweaks, grouped by what they do and labelled Safe, Moderate or Advanced, each with a one-line explanation.
 - **Debloat**: remove built-in Store apps (Xbox, Clipchamp, News, Solitaire and so on), and reinstall them from the Store later.
 - **Install apps**: pick from about 80 common apps and install, update or uninstall them with winget.
+- **Game Boost**: an automatic game mode. It spots a game starting, gives it High priority, lowers busy background apps (never voice chat, music, recording or anti-cheat), switches to a performance power plan, holds a 0.5 ms timer, and puts everything back when the game closes.
 - **Startup apps**: see everything that starts when you sign in and turn entries off or on.
 - **Undo**: every tweak records the exact values it changes and puts them back on undo. There's also a one-click "Undo everything" and a restore point button.
 
@@ -50,6 +51,7 @@ Undo data and a log live in `%LOCALAPPDATA%\WhyWeTweakin`. The few one-time acti
 .\wwt.ps1 -Apply disable-telemetry,dark-mode     # apply specific tweaks
 .\wwt.ps1 -Undo dark-mode                        # undo specific tweaks
 .\wwt.ps1 -UndoAll                               # undo everything WhyWeTweakin applied
+.\wwt.ps1 -GameBoost                            # run Game Boost in the console (Ctrl+C stops it)
 ```
 
 ## Project layout
@@ -69,6 +71,7 @@ Adding a tweak usually means adding one JSON entry. Run `python3 tools/check_con
 
 - Requires Windows 10 or 11 and administrator rights. It runs in Windows PowerShell 5.1, which every Windows PC has; if you start it from PowerShell 7 it reopens itself in 5.1.
 - Tweaks that change your user settings (`HKCU`) apply to the account that runs the elevated window. If you elevate with a different admin account, run it while signed in as that account.
+- Game Boost only runs while WhyWeTweakin is open (minimized is fine). It finds games in the usual Steam, Epic, Xbox, EA, Ubisoft, GOG, Battle.net and Riot folders on every drive; add others by .exe name.
 - The app list uses winget. If the Install tab says winget is missing, install or update **App Installer** from the Microsoft Store.
 
 ## Credits

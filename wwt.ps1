@@ -34,6 +34,9 @@
     Folder that holds tweaks.json, debloat.json and apps.json (defaults to .\config,
     or the copy on GitHub when the script was piped into iex).
 
+.PARAMETER GameBoost
+    Run Game Boost in this console without the window. Ctrl+C stops it and puts everything back.
+
 .PARAMETER EngineOnly
     Load the functions and stop. Used by the tests: . .\wwt.ps1 -EngineOnly
 #>
@@ -47,6 +50,7 @@ param(
     [string]$Preset,
     [switch]$RestorePoint,
     [string]$ConfigPath,
+    [switch]$GameBoost,
     [switch]$EngineOnly
 )
 
@@ -650,6 +654,218 @@ $script:WwtEngine = {
         $verb = 'Disabled'; if ($Enabled) { $verb = 'Enabled' }
         Write-WwtLog "$verb at startup: $($Item.Name)" 'OK'
     }
+
+    # ---------------------------------------------------------------- game boost
+    function Initialize-WwtNative {
+        if ('WwtNative' -as [type]) { return }
+        Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class WwtNative {
+    [DllImport("ntdll.dll")] public static extern int NtSetTimerResolution(uint desired, bool set, out uint current);
+    [DllImport("ntdll.dll")] public static extern int NtQueryTimerResolution(out uint maximum, out uint minimum, out uint current);
+    [DllImport("ntdll.dll")] static extern int NtSetSystemInformation(int infoClass, ref int info, int length);
+    [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+    [DllImport("advapi32.dll", SetLastError = true)] static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool LookupPrivilegeValue(string system, string name, out long luid);
+    [StructLayout(LayoutKind.Sequential, Pack = 4)] struct TokenPrivilege { public int Count; public long Luid; public int Attributes; }
+    [DllImport("advapi32.dll", SetLastError = true)] static extern bool AdjustTokenPrivileges(IntPtr token, bool disableAll, ref TokenPrivilege state, int length, IntPtr previous, IntPtr returned);
+
+    public static bool EnablePrivilege(string name) {
+        IntPtr token;
+        if (!OpenProcessToken(GetCurrentProcess(), 0x28, out token)) return false;
+        try {
+            TokenPrivilege tp = new TokenPrivilege();
+            tp.Count = 1; tp.Attributes = 2;
+            if (!LookupPrivilegeValue(null, name, out tp.Luid)) return false;
+            if (!AdjustTokenPrivileges(token, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero)) return false;
+            return Marshal.GetLastWin32Error() == 0;
+        } finally { CloseHandle(token); }
+    }
+
+    // Empties the standby list (cached file pages), the same request RAMMap's "Empty Standby List" makes.
+    public static int PurgeStandbyList() {
+        if (!EnablePrivilege("SeProfileSingleProcessPrivilege")) return -1;
+        int command = 4;
+        return NtSetSystemInformation(80, ref command, 4);
+    }
+}
+'@
+    }
+
+    # Never lowered: Windows itself, voice chat, music, capture, overlays, launchers and anti-cheat.
+    $script:WwtBoostExclude = @(
+        'System', 'Idle', 'Registry', 'smss', 'csrss', 'wininit', 'winlogon', 'services', 'lsass', 'svchost', 'dwm', 'explorer',
+        'sihost', 'ctfmon', 'fontdrvhost', 'audiodg', 'MsMpEng', 'SecurityHealthService', 'SearchHost', 'StartMenuExperienceHost',
+        'ShellExperienceHost', 'TextInputHost', 'powershell', 'pwsh', 'conhost',
+        'Discord', 'TeamSpeak', 'ts3client_win64', 'Mumble', 'Guilded', 'Zoom', 'ms-teams', 'Teams', 'Spotify', 'foobar2000',
+        'MusicBee', 'AIMP', 'vlc', 'TIDAL', 'AppleMusic', 'obs64', 'obs32', 'Medal', 'ShareX', 'nvcontainer', 'NVIDIA Share',
+        'NVIDIA Overlay', 'nvsphelper64', 'RadeonSoftware', 'AMDRSServ', 'RTSS', 'RTSSHooksLoader64', 'MSIAfterburner',
+        'steam', 'steamwebhelper', 'EpicGamesLauncher', 'EpicWebHelper', 'Battle.net', 'EADesktop', 'upc', 'GalaxyClient',
+        'RiotClientServices', 'EasyAntiCheat', 'EasyAntiCheat_EOS', 'BEService', 'BEService_x64', 'vgc', 'vgtray', 'FACEIT',
+        'faceitservice', 'mhyprot', 'GameGuard', 'xigncode', 'EAAntiCheat.GameServiceLauncher'
+    )
+    $script:WwtBoostSkipNames = 'crash|report|launcher|setup|unins|redist|helper|update|install|anticheat|BEService|cefprocess|webhelper|overlay|server'
+
+    function Get-WwtGameFolders {
+        $dirs = New-Object System.Collections.ArrayList
+        $subs = 'SteamLibrary\steamapps\common', 'Program Files (x86)\Steam\steamapps\common', 'Program Files\Steam\steamapps\common',
+            'Program Files\Epic Games', 'Epic Games', 'XboxGames', 'Riot Games', 'Games', 'Program Files\EA Games',
+            'Program Files (x86)\Ubisoft\Ubisoft Game Launcher\games', 'Program Files (x86)\GOG Galaxy\Games', 'GOG Games',
+            'Program Files\ModifiableWindowsApps', 'Battle.net', 'Program Files (x86)\Battle.net'
+        foreach ($d in [IO.DriveInfo]::GetDrives()) {
+            if ($d.DriveType -ne 'Fixed' -or -not $d.IsReady) { continue }
+            foreach ($s in $subs) {
+                $p = Join-Path $d.RootDirectory.FullName $s
+                if (Test-Path -LiteralPath $p) { [void]$dirs.Add($p.TrimEnd('\') + '\') }
+            }
+        }
+        $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -Name SteamPath -ErrorAction SilentlyContinue).SteamPath
+        if ($steam) {
+            $vdf = Join-Path $steam 'steamapps\libraryfolders.vdf'
+            if (Test-Path -LiteralPath $vdf) {
+                foreach ($m in [regex]::Matches((Get-Content -LiteralPath $vdf -Raw), '"path"\s+"([^"]+)"')) {
+                    $p = Join-Path ($m.Groups[1].Value -replace '\\\\', '\') 'steamapps\common'
+                    if (Test-Path -LiteralPath $p) { [void]$dirs.Add($p.TrimEnd('\') + '\') }
+                }
+            }
+        }
+        return @($dirs | Select-Object -Unique)
+    }
+
+    function Test-WwtProcessAlive {
+        param($Process)
+        try { return (-not $Process.HasExited) } catch { return [bool](Get-Process -Id $Process.Id -ErrorAction SilentlyContinue) }
+    }
+
+    function Find-WwtGame {
+        param([string[]]$Custom, [string[]]$Folders)
+        $custom = @($Custom | ForEach-Object { ($_ -replace '\.exe$', '').Trim() } | Where-Object { $_ })
+        $best = $null
+        $mySession = (Get-Process -Id $PID).SessionId
+        foreach ($p in Get-Process) {
+            if ($p.Id -eq $PID -or $p.SessionId -ne $mySession) { continue }
+            $isGame = $custom -contains $p.ProcessName
+            if (-not $isGame -and $p.ProcessName -notmatch $script:WwtBoostSkipNames) {
+                $path = $null
+                try { $path = $p.Path } catch { }
+                if ($path) { foreach ($f in $Folders) { if ($path.StartsWith($f, [StringComparison]::OrdinalIgnoreCase)) { $isGame = $true; break } } }
+            }
+            if ($isGame -and (-not $best -or $p.WorkingSet64 -gt $best.WorkingSet64)) { $best = $p }
+        }
+        return $best
+    }
+
+    function Start-WwtBoostSession {
+        param($Game, $Options)
+        $s = @{ Process = $Game; Name = $Game.ProcessName; Started = Get-Date; Lowered = @{}; PrevPriority = $null; PrevScheme = $null; Timer = $false; Dir = $null }
+        try { $s.Dir = Split-Path -Parent $Game.Path } catch { }
+        Write-WwtLog "Game Boost: $($s.Name) started."
+        if ($Options.GamePriority) {
+            try {
+                $old = [string]$Game.PriorityClass
+                if (@('Normal', 'BelowNormal', 'Idle') -contains $old) { $Game.PriorityClass = 'High'; $s.PrevPriority = $old; Write-WwtLog '  Game priority set to High.' }
+            } catch { Write-WwtLog '  The game (or its anti-cheat) does not allow priority changes. Skipped.' }
+        }
+        if ($Options.PowerPlan) {
+            $current = Get-WwtActivePowerScheme
+            $list = powercfg /list | Out-String
+            $target = $null
+            foreach ($line in ($list -split "`r?`n")) { if ($line -match 'WhyWeTweakin Performance|Ultimate Performance') { $target = ([regex]::Match($line, $script:WwtGuidPattern)).Value; break } }
+            if (-not $target) { $target = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' }
+            if ($current -and $current -ne $target) {
+                powercfg /setactive $target 2>$null | Out-Null
+                if ((Get-WwtActivePowerScheme) -eq $target) { $s.PrevScheme = $current; Write-WwtLog '  Switched to a high-performance power plan.' }
+                else { Write-WwtLog '  No high-performance power plan on this PC. Apply "Use a high-performance power plan" in Tweaks to add one.' }
+            }
+        }
+        if ($Options.Timer) {
+            Initialize-WwtNative
+            $cur = [uint32]0
+            if ([WwtNative]::NtSetTimerResolution(5000, $true, [ref]$cur) -eq 0) { $s.Timer = $true; Write-WwtLog ("  System timer held at {0:0.###} ms." -f ($cur / 10000)) }
+        }
+        if ($Options.ClearStandby) {
+            Initialize-WwtNative
+            if ([WwtNative]::PurgeStandbyList() -eq 0) { Write-WwtLog '  Standby memory cleared.' } else { Write-WwtLog '  Could not clear standby memory.' 'WARN' }
+        }
+        return $s
+    }
+
+    function Stop-WwtBoostSession {
+        param($Session)
+        $n = 0
+        foreach ($l in $Session.Lowered.Values) {
+            if (Test-WwtProcessAlive $l.Process) { try { $l.Process.PriorityClass = $l.Prev; $n++ } catch { } }
+        }
+        if ($Session.PrevPriority -and (Test-WwtProcessAlive $Session.Process)) { try { $Session.Process.PriorityClass = $Session.PrevPriority } catch { } }
+        if ($Session.PrevScheme) { powercfg /setactive $Session.PrevScheme 2>$null | Out-Null }
+        if ($Session.Timer) { $cur = [uint32]0; [void][WwtNative]::NtSetTimerResolution(5000, $false, [ref]$cur) }
+        $mins = [int]((Get-Date) - $Session.Started).TotalMinutes
+        Write-WwtLog "Game Boost: $($Session.Name) closed after $mins min. Power plan, timer and $n app priorities put back." 'OK'
+    }
+
+    function Update-WwtBackgroundPriority {
+        param($Session, [hashtable]$LastCpu)
+        $now = Get-Date
+        $cores = [Environment]::ProcessorCount
+        $seen = @{}
+        $mySession = (Get-Process -Id $PID).SessionId
+        foreach ($p in Get-Process) {
+            $seen[$p.Id] = $true
+            if ($p.Id -eq $Session.Process.Id -or $p.Id -eq $PID -or $p.SessionId -ne $mySession) { continue }
+            if ($Session.Lowered.ContainsKey($p.Id) -or $script:WwtBoostExclude -contains $p.ProcessName) { continue }
+            $cpu = $null
+            try { $cpu = $p.TotalProcessorTime.TotalMilliseconds } catch { continue }
+            $prev = $LastCpu[$p.Id]
+            $LastCpu[$p.Id] = @{ T = $cpu; At = $now }
+            if (-not $prev) { continue }
+            $elapsed = ($now - $prev.At).TotalMilliseconds
+            if ($elapsed -le 0) { continue }
+            $pct = ($cpu - $prev.T) / $elapsed / $cores * 100
+            if ($pct -lt 3) { continue }
+            try {
+                if ($Session.Dir -and $p.Path -and $p.Path.StartsWith($Session.Dir, [StringComparison]::OrdinalIgnoreCase)) { continue }
+                $old = [string]$p.PriorityClass
+                if (@('Normal', 'AboveNormal') -contains $old) {
+                    $p.PriorityClass = 'BelowNormal'
+                    $Session.Lowered[$p.Id] = @{ Process = $p; Prev = $old; Name = $p.ProcessName }
+                    Write-WwtLog ("  Lowered {0} ({1:0.#}% CPU)." -f $p.ProcessName, $pct)
+                }
+            } catch { }
+        }
+        foreach ($id in @($LastCpu.Keys)) { if (-not $seen[$id]) { $LastCpu.Remove($id) } }
+    }
+
+    function Invoke-WwtGameBoostLoop {
+        param($Sync, $Options)
+        $folders = Get-WwtGameFolders
+        Write-WwtLog "Game Boost is on. Watching $($folders.Count) game folders$(if (@($Options.CustomGames).Count) { " and $(@($Options.CustomGames).Count) extra games" })."
+        $active = $null
+        $lastCpu = @{}
+        $Sync.BoostStatus = 'Waiting for a game'
+        try {
+            while ($Sync.BoostRun) {
+                if ($active -and -not (Test-WwtProcessAlive $active.Process)) {
+                    Stop-WwtBoostSession $active; $active = $null; $Sync.BoostStatus = 'Waiting for a game'
+                }
+                if (-not $active) {
+                    $game = Find-WwtGame -Custom $Options.CustomGames -Folders $folders
+                    if ($game) { $active = Start-WwtBoostSession -Game $game -Options $Options; $lastCpu = @{} }
+                }
+                if ($active) {
+                    if ($Options.LowerBackground) { Update-WwtBackgroundPriority -Session $active -LastCpu $lastCpu }
+                    $mins = [int]((Get-Date) - $active.Started).TotalMinutes
+                    $Sync.BoostStatus = "Boosting $($active.Name): $mins min, $($active.Lowered.Count) background apps lowered"
+                }
+                for ($i = 0; $i -lt 6 -and $Sync.BoostRun; $i++) { Start-Sleep -Milliseconds 500 }
+            }
+        } finally {
+            if ($active) { Stop-WwtBoostSession $active }
+            $Sync.BoostStatus = 'Off'
+            Write-WwtLog 'Game Boost is off.'
+        }
+    }
 }
 
 . $script:WwtEngine
@@ -715,6 +931,24 @@ try {
 }
 $script:AllTweaks = @($script:TweakConfig.tweaks)
 
+function Get-WwtBoostSettings {
+    $s = @{ GamePriority = $true; LowerBackground = $true; PowerPlan = $true; Timer = $true; ClearStandby = $false; CustomGames = @() }
+    $file = Join-Path (Get-WwtDataDir) 'gameboost.json'
+    if (Test-Path -LiteralPath $file) {
+        try {
+            $saved = ConvertTo-WwtHashtable ([IO.File]::ReadAllText($file) | ConvertFrom-Json)
+            foreach ($k in @($saved.Keys)) { $s[$k] = $saved[$k] }
+        } catch { }
+    }
+    $s.CustomGames = @($s.CustomGames | Where-Object { $_ })
+    return $s
+}
+
+function Save-WwtBoostSettings {
+    param([hashtable]$Settings)
+    [IO.File]::WriteAllText((Join-Path (Get-WwtDataDir) 'gameboost.json'), ($Settings | ConvertTo-Json))
+}
+
 function Resolve-WwtTweakIds {
     param([string[]]$Ids)
     $wanted = @($Ids | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ })
@@ -729,6 +963,12 @@ function Resolve-WwtTweakIds {
 # =============================================================================
 # Command line mode
 # =============================================================================
+if ($GameBoost) {
+    Write-Host 'Game Boost is running. Start a game; press Ctrl+C here to stop.' -ForegroundColor Cyan
+    Invoke-WwtGameBoostLoop -Sync @{ BoostRun = $true; BoostStatus = '' } -Options (Get-WwtBoostSettings)
+    return
+}
+
 if ($List -or $Apply -or $Undo -or $UndoAll -or $Preset) {
     if ($List) {
         $script:AllTweaks | Sort-Object category, risk, id | Format-Table id, risk, category, name -AutoSize | Out-String -Width 220 | Write-Host
@@ -894,6 +1134,28 @@ $script:WwtXaml = @'
           </StackPanel>
           <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Name="AppPanel"/></ScrollViewer>
         </DockPanel>
+      </TabItem>
+
+      <TabItem Header="Game Boost">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+          <StackPanel Margin="16">
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}"
+                       Text="An automatic game mode. While it's on, WhyWeTweakin watches for a game to start (anything in your Steam, Epic, Xbox, EA, Ubisoft, GOG, Battle.net or Riot folders, plus games you add below), gives it the PC's attention while it runs, and puts everything back the moment you close it. Leave this window open or minimized while you play."/>
+            <StackPanel Orientation="Horizontal" Margin="0,14,0,16">
+              <Button Name="BoostToggleBtn" Content="Turn on Game Boost" Style="{StaticResource Primary}" Padding="18,8"/>
+              <TextBlock Name="BoostStatus" Text="Off" FontSize="14" VerticalAlignment="Center" Margin="8,0,0,0"/>
+            </StackPanel>
+            <TextBlock Text="While a game is running" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6"/>
+            <CheckBox Name="BoostPriority" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Give the game High CPU priority (some anti-cheats don't allow this; it is skipped then)."/></CheckBox>
+            <CheckBox Name="BoostBackground" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Lower apps that keep using the CPU in the background. Voice chat, music, recording, overlays, launchers and anti-cheat are never touched."/></CheckBox>
+            <CheckBox Name="BoostPower" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Switch to a high-performance power plan, and back to yours afterwards."/></CheckBox>
+            <CheckBox Name="BoostTimer" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Hold the system timer at 0.5 ms for steadier frame pacing. On Windows 11 also apply the 'Let timer requests apply system-wide' tweak (Gaming)."/></CheckBox>
+            <CheckBox Name="BoostStandby" Margin="0,4"><TextBlock TextWrapping="Wrap" Text="Clear standby memory when a game starts. Helps PCs with 16 GB of RAM or less that stutter after long sessions."/></CheckBox>
+            <TextBlock Text="Extra games" FontSize="15" FontWeight="SemiBold" Margin="0,16,0,4"/>
+            <TextBlock TextWrapping="Wrap" Foreground="{StaticResource Muted}" Text="For games installed somewhere else, type their .exe names separated by commas, for example: javaw.exe, osu!.exe"/>
+            <TextBox Name="BoostCustom" Margin="0,6,0,0" MaxWidth="640" HorizontalAlignment="Left" MinWidth="400"/>
+          </StackPanel>
+        </ScrollViewer>
       </TabItem>
 
       <TabItem Header="Startup apps">
@@ -1301,6 +1563,68 @@ function Show-WwtGui {
         else { [void][System.Windows.MessageBox]::Show("Couldn't find the file for $($i.Name).", 'WhyWeTweakin') }
     })
 
+    # ------------------------------------------------------------ game boost tab
+    $script:Boost = $null
+    $bs = Get-WwtBoostSettings
+    $ui.BoostPriority.IsChecked = [bool]$bs.GamePriority
+    $ui.BoostBackground.IsChecked = [bool]$bs.LowerBackground
+    $ui.BoostPower.IsChecked = [bool]$bs.PowerPlan
+    $ui.BoostTimer.IsChecked = [bool]$bs.Timer
+    $ui.BoostStandby.IsChecked = [bool]$bs.ClearStandby
+    $ui.BoostCustom.Text = (@($bs.CustomGames) -join ', ')
+    $script:BoostControls = 'BoostPriority', 'BoostBackground', 'BoostPower', 'BoostTimer', 'BoostStandby', 'BoostCustom' | ForEach-Object { $ui[$_] }
+
+    function script:Start-WwtBoost {
+        $u = $script:ui
+        $opts = @{
+            GamePriority = [bool]$u.BoostPriority.IsChecked; LowerBackground = [bool]$u.BoostBackground.IsChecked
+            PowerPlan = [bool]$u.BoostPower.IsChecked; Timer = [bool]$u.BoostTimer.IsChecked; ClearStandby = [bool]$u.BoostStandby.IsChecked
+            CustomGames = @($u.BoostCustom.Text -split ',' | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+        }
+        Save-WwtBoostSettings $opts
+        $global:WwtSync.BoostRun = $true
+        $global:WwtSync.BoostStatus = 'Starting'
+        $rs = [runspacefactory]::CreateRunspace(); $rs.Open()
+        $rs.SessionStateProxy.SetVariable('WwtSync', $global:WwtSync)
+        $rs.SessionStateProxy.SetVariable('WwtEngineText', $script:WwtEngine.ToString())
+        $rs.SessionStateProxy.SetVariable('WwtArgs', $opts)
+        $ps = [powershell]::Create(); $ps.Runspace = $rs
+        [void]$ps.AddScript(". ([scriptblock]::Create(`$WwtEngineText))`nInvoke-WwtGameBoostLoop -Sync `$WwtSync -Options `$WwtArgs")
+        $script:Boost = @{ PS = $ps; RS = $rs; Handle = $ps.BeginInvoke() }
+        $u.BoostToggleBtn.Content = 'Turn off Game Boost'
+        foreach ($c in $script:BoostControls) { $c.IsEnabled = $false }
+    }
+
+    function script:Stop-WwtBoost {
+        param([int]$WaitMs = 0)
+        if (-not $script:Boost) { return }
+        $global:WwtSync.BoostRun = $false
+        $script:ui.BoostToggleBtn.IsEnabled = $false
+        $script:ui.BoostToggleBtn.Content = 'Stopping...'
+        if ($WaitMs) { [void]$script:Boost.Handle.AsyncWaitHandle.WaitOne($WaitMs) }
+    }
+
+    function script:Complete-WwtBoost {
+        $b = $script:Boost
+        if (-not $b -or -not $b.Handle.IsCompleted) { return }
+        try { [void]$b.PS.EndInvoke($b.Handle) } catch { $global:WwtSync.Log.Enqueue("[error] $($_.Exception.Message)") }
+        foreach ($e in $b.PS.Streams.Error) { $global:WwtSync.Log.Enqueue("[error] $e") }
+        $b.PS.Dispose(); $b.RS.Close()
+        $script:Boost = $null
+        $script:ui.BoostToggleBtn.Content = 'Turn on Game Boost'
+        $script:ui.BoostToggleBtn.IsEnabled = $true
+        foreach ($c in $script:BoostControls) { $c.IsEnabled = $true }
+    }
+
+    $ui.BoostToggleBtn.Add_Click({ if ($script:Boost) { Stop-WwtBoost } else { Start-WwtBoost } })
+    $boostTimer = New-Object System.Windows.Threading.DispatcherTimer
+    $boostTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+    $boostTimer.Add_Tick({
+        if ($script:Boost) { $script:ui.BoostStatus.Text = [string]$global:WwtSync.BoostStatus; Complete-WwtBoost }
+        else { $script:ui.BoostStatus.Text = 'Off' }
+    })
+    $boostTimer.Start()
+
     # ------------------------------------------------------------ first load
     $window.Add_ContentRendered({
         Write-WwtLog "WhyWeTweakin $script:WwtVersion ready. $($script:AllTweaks.Count) tweaks loaded."
@@ -1328,6 +1652,7 @@ function Show-WwtGui {
             $fs = [IO.File]::Create("$env:WWT_SCREENSHOT-$i.png"); $enc.Save($fs); $fs.Close()
         }
         $window.Close()
+        $boostTimer.Stop()
         $timer.Stop()
         return
     }
@@ -1335,11 +1660,12 @@ function Show-WwtGui {
         param($s, $e)
         if ($script:Job) {
             $r = [System.Windows.MessageBox]::Show('A task is still running. Close anyway?', 'WhyWeTweakin', 'YesNo', 'Warning')
-            if ($r -ne 'Yes') { $e.Cancel = $true }
+            if ($r -ne 'Yes') { $e.Cancel = $true; return }
         }
+        if ($script:Boost) { Stop-WwtBoost -WaitMs 8000 }
     })
     [void]$window.ShowDialog()
-    $timer.Stop()
+    $timer.Stop(); $boostTimer.Stop()
 }
 
 Show-WwtGui
