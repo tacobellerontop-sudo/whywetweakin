@@ -813,7 +813,7 @@ $script:WwtXaml = @'
     </Style>
   </Window.Resources>
 
-  <DockPanel>
+  <DockPanel Background="#15171C">
     <Border DockPanel.Dock="Top" Padding="20,14" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1">
       <DockPanel>
         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
@@ -838,7 +838,7 @@ $script:WwtXaml = @'
       </DockPanel>
     </Border>
 
-    <TabControl Name="Tabs" Background="#1E2128" BorderThickness="0" Margin="16,12,16,0" Padding="0">
+    <TabControl Name="Tabs" Background="#1E2128" Foreground="#E6E8EE" BorderThickness="0" Margin="16,12,16,0" Padding="0">
       <TabItem Header="Tweaks">
         <DockPanel Margin="16">
           <StackPanel DockPanel.Dock="Top">
