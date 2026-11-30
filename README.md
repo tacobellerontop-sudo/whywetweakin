@@ -4,6 +4,8 @@ A lightweight Windows 10/11 tweaks utility. One PowerShell script, no install.
 
 ![Home page](docs/screenshots/home.png)
 
+![Home page in dark mode](docs/screenshots/home-dark.png)
+
 - **Home**: live CPU, memory, GPU and network graphs, your hardware, free space on each drive, and the busiest apps right now.
 - **Tweaks**: a switch on each of 191 performance, privacy, gaming, network and interface tweaks, grouped by what they do and labelled Safe, Moderate or Advanced, each with a one-line explanation. Flip a switch to turn a tweak on and flip it back to undo it, or turn on the recommended set in one click.
 - **Debloat**: remove built-in Store apps (Xbox, Clipchamp, News, Solitaire and so on), and reinstall them from the Store later.
@@ -26,7 +28,7 @@ Open PowerShell (no need for administrator) and run:
 irm https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main/install.ps1 | iex
 ```
 
-This downloads the [latest release](https://github.com/tacobellerontop-sudo/whywetweakin/releases/latest), installs it for your account in `%LOCALAPPDATA%\Programs\WhyWeTweakin`, adds Start menu and desktop shortcuts, and opens it. Windows asks for administrator rights each time the app starts, because tweaks change system settings. The app also tells you when there's a new version and can update itself (it runs the same command). To remove it, uninstall **WhyWeTweakin** from Settings > Apps (the tweaks you applied stay, and so does their undo data).
+This downloads the [latest release](https://github.com/tacobellerontop-sudo/whywetweakin/releases/latest), installs it for your account in `%LOCALAPPDATA%\Programs\WhyWeTweakin`, adds Start menu and desktop shortcuts, and opens it. The app needs administrator rights because tweaks change system settings, but Windows only asks the first time: with that approval it keeps a copy in `%ProgramFiles%\WhyWeTweakin` (which only administrators can change) and a scheduled task that opens it, so later starts don't prompt. The app also tells you when there's a new version and can update itself. To remove it, uninstall **WhyWeTweakin** from Settings > Apps; Windows asks once more so it can remove the Program Files copy and the task (the tweaks you applied stay, and so does their undo data).
 
 Prefer not to install? Download **WhyWeTweakin.exe** from the [releases page](https://github.com/tacobellerontop-sudo/whywetweakin/releases/latest) and double-click it.
 
