@@ -2054,7 +2054,9 @@ function New-WwtHeader {
     param([string]$Text, [string]$Sub)
     $sp = New-Object System.Windows.Controls.StackPanel
     $sp.Margin = New-Object System.Windows.Thickness 2, 16, 0, 8
-    [void]$sp.Children.Add((New-WwtText $Text '#111111' 16 'SemiBold'))
+    $h = New-WwtText $Text '#111111' 15 'Bold'
+    $h.FontFamily = New-Object System.Windows.Media.FontFamily 'Cascadia Mono, Consolas'
+    [void]$sp.Children.Add($h)
     if ($Sub) { [void]$sp.Children.Add((New-WwtText $Sub '#6B6B66' 12.5)) }
     return $sp
 }
