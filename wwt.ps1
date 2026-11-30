@@ -55,7 +55,7 @@ param(
     [switch]$EngineOnly
 )
 
-$script:WwtVersion = '0.4.0'
+$script:WwtVersion = '0.5.0'
 # Release builds (tools/build.py) replace the next line with the config files, so the script works offline.
 $script:WwtEmbeddedConfig = $null
 $script:WwtRawBase = 'https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main'
@@ -1152,7 +1152,7 @@ $script:WwtXaml = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="WhyWeTweakin" Width="1240" Height="820" MinWidth="1000" MinHeight="640"
-        WindowStartupLocation="CenterScreen" Background="#0F1115" Foreground="#E8EAEF"
+        WindowStartupLocation="CenterScreen" Background="#F3F3F0" Foreground="#111111"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
         WindowStyle="None" ResizeMode="CanResize">
   <WindowChrome.WindowChrome>
@@ -1162,7 +1162,7 @@ $script:WwtXaml = @'
     <Style x:Key="Caption" TargetType="Button">
       <Setter Property="Width" Value="46"/>
       <Setter Property="Height" Value="38"/>
-      <Setter Property="Foreground" Value="#AEB5C2"/>
+      <Setter Property="Foreground" Value="#3A3A37"/>
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="FontFamily" Value="Segoe MDL2 Assets"/>
       <Setter Property="FontSize" Value="10"/>
@@ -1175,8 +1175,8 @@ $script:WwtXaml = @'
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="B" Property="Background" Value="#232833"/>
-                <Setter Property="Foreground" Value="#FFFFFF"/>
+                <Setter TargetName="B" Property="Background" Value="#E6E6E2"/>
+                <Setter Property="Foreground" Value="#111111"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -1185,30 +1185,32 @@ $script:WwtXaml = @'
     </Style>
     <Style x:Key="CaptionClose" TargetType="Button" BasedOn="{StaticResource Caption}">
       <Style.Triggers>
-        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#C42B1C"/></Trigger>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="#C42B1C"/><Setter Property="Foreground" Value="#FFFFFF"/></Trigger>
       </Style.Triggers>
     </Style>
-    <SolidColorBrush x:Key="Line" Color="#252A33"/>
-    <SolidColorBrush x:Key="Muted" Color="#8F97A6"/>
-    <SolidColorBrush x:Key="Accent" Color="#5B8CFF"/>
+    <SolidColorBrush x:Key="Line" Color="#E2E2DE"/>
+    <SolidColorBrush x:Key="Muted" Color="#6B6B66"/>
+    <SolidColorBrush x:Key="Accent" Color="#111111"/>
     <LinearGradientBrush x:Key="AccentGradient" StartPoint="0,0" EndPoint="1,1">
-      <GradientStop Color="#5B8CFF" Offset="0"/>
-      <GradientStop Color="#8B5CF6" Offset="1"/>
+      <GradientStop Color="#111111" Offset="0"/>
+      <GradientStop Color="#2E2E2B" Offset="1"/>
     </LinearGradientBrush>
 
     <Style TargetType="Button">
-      <Setter Property="Foreground" Value="#E8EAEF"/>
-      <Setter Property="Background" Value="#222732"/>
-      <Setter Property="BorderBrush" Value="#2E3442"/>
+      <Setter Property="Foreground" Value="#111111"/>
+      <Setter Property="Background" Value="#FFFFFF"/>
+      <Setter Property="BorderBrush" Value="#D5D5D0"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="Padding" Value="14,7"/>
+      <Setter Property="Padding" Value="16,7"/>
       <Setter Property="Margin" Value="0,0,8,8"/>
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas"/>
+      <Setter Property="FontSize" Value="12"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
             <Border x:Name="B" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="17" Padding="{TemplateBinding Padding}">
               <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
             </Border>
             <ControlTemplate.Triggers>
@@ -1221,11 +1223,10 @@ $script:WwtXaml = @'
       </Setter>
     </Style>
     <Style x:Key="Primary" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-      <Setter Property="Background" Value="{StaticResource AccentGradient}"/>
+      <Setter Property="Background" Value="#111111"/>
       <Setter Property="BorderThickness" Value="0"/>
       <Setter Property="Foreground" Value="White"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Effect"><Setter.Value><DropShadowEffect Color="#5B8CFF" BlurRadius="18" ShadowDepth="0" Opacity="0.45"/></Setter.Value></Setter>
     </Style>
 
     <Style x:Key="Switch" TargetType="CheckBox">
@@ -1234,18 +1235,17 @@ $script:WwtXaml = @'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
-            <Border x:Name="Track" Width="42" Height="24" CornerRadius="12" Background="#262B36" BorderBrush="#363C4A" BorderThickness="1">
-              <Ellipse x:Name="Knob" Width="16" Height="16" Fill="#8F97A6" HorizontalAlignment="Left" Margin="4,0,0,0"/>
+            <Border x:Name="Track" Width="42" Height="24" CornerRadius="12" Background="#E4E4E0" BorderBrush="#D0D0CB" BorderThickness="1">
+              <Ellipse x:Name="Knob" Width="16" Height="16" Fill="#6B6B66" HorizontalAlignment="Left" Margin="4,0,0,0"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="#4A5262"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Track" Property="BorderBrush" Value="#B5B5B0"/></Trigger>
               <Trigger Property="IsChecked" Value="True">
                 <Setter TargetName="Track" Property="Background" Value="{StaticResource AccentGradient}"/>
                 <Setter TargetName="Track" Property="BorderBrush" Value="Transparent"/>
                 <Setter TargetName="Knob" Property="Fill" Value="White"/>
                 <Setter TargetName="Knob" Property="HorizontalAlignment" Value="Right"/>
                 <Setter TargetName="Knob" Property="Margin" Value="0,0,4,0"/>
-                <Setter TargetName="Track" Property="Effect"><Setter.Value><DropShadowEffect Color="#5B8CFF" BlurRadius="10" ShadowDepth="0" Opacity="0.5"/></Setter.Value></Setter>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger>
             </ControlTemplate.Triggers>
@@ -1256,21 +1256,21 @@ $script:WwtXaml = @'
     <Style x:Key="Side" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
       <Setter Property="Background" Value="Transparent"/>
       <Setter Property="BorderThickness" Value="0"/>
-      <Setter Property="Foreground" Value="#AEB5C2"/>
+      <Setter Property="Foreground" Value="#3A3A37"/>
       <Setter Property="HorizontalContentAlignment" Value="Left"/>
       <Setter Property="Padding" Value="12,8"/>
       <Setter Property="Margin" Value="0,1"/>
     </Style>
 
     <Style TargetType="CheckBox">
-      <Setter Property="Foreground" Value="#E8EAEF"/>
+      <Setter Property="Foreground" Value="#111111"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="CheckBox">
             <Grid Background="Transparent">
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-              <Border x:Name="Box" Width="18" Height="18" CornerRadius="5" BorderThickness="1.5" BorderBrush="#4A5262"
+              <Border x:Name="Box" Width="18" Height="18" CornerRadius="5" BorderThickness="1.5" BorderBrush="#B5B5B0"
                       Background="Transparent" VerticalAlignment="Top" Margin="0,1,0,0">
                 <Path x:Name="Mark" Data="M 3 7.5 L 6.2 10.7 L 12 4.6" Stroke="White" StrokeThickness="2"
                       StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Visibility="Collapsed"/>
@@ -1278,10 +1278,10 @@ $script:WwtXaml = @'
               <ContentPresenter Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Top"/>
             </Grid>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#7A8396"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Box" Property="BorderBrush" Value="#111111"/></Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Box" Property="Background" Value="#5B8CFF"/>
-                <Setter TargetName="Box" Property="BorderBrush" Value="#5B8CFF"/>
+                <Setter TargetName="Box" Property="Background" Value="#111111"/>
+                <Setter TargetName="Box" Property="BorderBrush" Value="#111111"/>
                 <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
               </Trigger>
               <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
@@ -1292,33 +1292,24 @@ $script:WwtXaml = @'
     </Style>
 
     <Style x:Key="Nav" TargetType="RadioButton">
-      <Setter Property="Foreground" Value="#AEB5C2"/>
+      <Setter Property="Foreground" Value="#3A3A37"/>
       <Setter Property="Cursor" Value="Hand"/>
       <Setter Property="GroupName" Value="Nav"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="Bg" CornerRadius="8" Padding="12,10" Margin="0,2" Background="Transparent">
+            <Border x:Name="Bg" CornerRadius="19" Padding="14,9" Margin="0,2" Background="Transparent">
               <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                <Border x:Name="Bar" Width="3" Height="18" CornerRadius="2" Background="#5B8CFF" HorizontalAlignment="Left" Margin="-12,0,0,0" Visibility="Hidden"/>
-                <TextBlock x:Name="Icon" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Foreground="#8F97A6"/>
-                <TextBlock x:Name="Label" Grid.Column="1" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" FontSize="14" VerticalAlignment="Center" Foreground="#AEB5C2"/>
+                <TextBlock x:Name="Icon" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Foreground="#6B6B66"/>
+                <TextBlock x:Name="Label" Grid.Column="1" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" FontSize="13" FontFamily="Cascadia Mono, Consolas" VerticalAlignment="Center" Foreground="#3A3A37"/>
               </Grid>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bg" Property="Background" Value="#1A1E26"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Bg" Property="Background" Value="#EDEDEA"/></Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="Bg" Property="Background">
-                  <Setter.Value>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                      <GradientStop Color="#335B8CFF" Offset="0"/>
-                      <GradientStop Color="#0A8B5CF6" Offset="1"/>
-                    </LinearGradientBrush>
-                  </Setter.Value>
-                </Setter>
-                <Setter TargetName="Bar" Property="Visibility" Value="Visible"/>
-                <Setter TargetName="Icon" Property="Foreground" Value="#7FA6FF"/>
+                <Setter TargetName="Bg" Property="Background" Value="#111111"/>
+                <Setter TargetName="Icon" Property="Foreground" Value="#FFFFFF"/>
                 <Setter TargetName="Label" Property="Foreground" Value="#FFFFFF"/>
                 <Setter TargetName="Label" Property="FontWeight" Value="SemiBold"/>
               </Trigger>
@@ -1334,14 +1325,14 @@ $script:WwtXaml = @'
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="RadioButton">
-            <Border x:Name="C" CornerRadius="14" Padding="12,5" Margin="0,0,6,6" Background="#1A1E26" BorderBrush="#2A303B" BorderThickness="1">
-              <TextBlock x:Name="T" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="#AEB5C2" FontSize="12"/>
+            <Border x:Name="C" CornerRadius="14" Padding="12,5" Margin="0,0,6,6" Background="#EDEDEA" BorderBrush="#DADAD5" BorderThickness="1">
+              <TextBlock x:Name="T" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="#3A3A37" FontSize="12"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="C" Property="BorderBrush" Value="#3C4454"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="C" Property="BorderBrush" Value="#B5B5B0"/></Trigger>
               <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="C" Property="Background" Value="#24314F"/>
-                <Setter TargetName="C" Property="BorderBrush" Value="#5B8CFF"/>
+                <Setter TargetName="C" Property="Background" Value="#111111"/>
+                <Setter TargetName="C" Property="BorderBrush" Value="#111111"/>
                 <Setter TargetName="T" Property="Foreground" Value="#FFFFFF"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -1351,11 +1342,11 @@ $script:WwtXaml = @'
     </Style>
 
     <Style TargetType="TextBox">
-      <Setter Property="Background" Value="#14171D"/>
-      <Setter Property="Foreground" Value="#E8EAEF"/>
-      <Setter Property="BorderBrush" Value="#2A303B"/>
+      <Setter Property="Background" Value="#FFFFFF"/>
+      <Setter Property="Foreground" Value="#111111"/>
+      <Setter Property="BorderBrush" Value="#DADAD5"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CaretBrush" Value="#E8EAEF"/>
+      <Setter Property="CaretBrush" Value="#111111"/>
       <Setter Property="Padding" Value="8,6"/>
       <Setter Property="Template">
         <Setter.Value>
@@ -1365,7 +1356,7 @@ $script:WwtXaml = @'
               <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}"/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#5B8CFF"/></Trigger>
+              <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="B" Property="BorderBrush" Value="#111111"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -1373,8 +1364,8 @@ $script:WwtXaml = @'
     </Style>
 
     <Style x:Key="Card" TargetType="Border">
-      <Setter Property="Background" Value="#D9181C24"/>
-      <Setter Property="BorderBrush" Value="#262C38"/>
+      <Setter Property="Background" Value="#E6FFFFFF"/>
+      <Setter Property="BorderBrush" Value="#E2E2DE"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="12"/>
       <Setter Property="Padding" Value="18,16"/>
@@ -1384,26 +1375,27 @@ $script:WwtXaml = @'
       <Setter Property="Margin" Value="0,0,14,14"/>
     </Style>
     <Style x:Key="Row" TargetType="Border">
-      <Setter Property="Background" Value="#CC181C24"/>
-      <Setter Property="BorderBrush" Value="#222833"/>
+      <Setter Property="Background" Value="#F0FFFFFF"/>
+      <Setter Property="BorderBrush" Value="#E6E6E2"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="10"/>
       <Setter Property="Padding" Value="14,11"/>
       <Setter Property="Margin" Value="0,0,0,6"/>
       <Style.Triggers>
         <Trigger Property="IsMouseOver" Value="True">
-          <Setter Property="Background" Value="#1D222B"/>
-          <Setter Property="BorderBrush" Value="#2C3340"/>
+          <Setter Property="Background" Value="#FFFFFF"/>
+          <Setter Property="BorderBrush" Value="#C8C8C3"/>
         </Trigger>
       </Style.Triggers>
     </Style>
     <Style x:Key="CardTitle" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="15"/>
+      <Setter Property="FontSize" Value="14"/>
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Margin" Value="0,0,0,10"/>
     </Style>
     <Style x:Key="Label" TargetType="TextBlock">
-      <Setter Property="Foreground" Value="#8F97A6"/>
+      <Setter Property="Foreground" Value="#6B6B66"/>
       <Setter Property="FontSize" Value="12"/>
     </Style>
     <Style x:Key="Big" TargetType="TextBlock">
@@ -1420,7 +1412,7 @@ $script:WwtXaml = @'
         <Setter.Value>
           <ControlTemplate TargetType="ProgressBar">
             <Grid>
-              <Border x:Name="PART_Track" CornerRadius="3" Background="#262B35"/>
+              <Border x:Name="PART_Track" CornerRadius="3" Background="#ECECE8"/>
               <Border x:Name="PART_Indicator" CornerRadius="3" HorizontalAlignment="Left" Background="{TemplateBinding Foreground}"/>
             </Grid>
           </ControlTemplate>
@@ -1428,7 +1420,7 @@ $script:WwtXaml = @'
       </Setter>
     </Style>
 
-    <Style TargetType="TabItem"><Setter Property="Visibility" Value="Collapsed"/><Setter Property="Foreground" Value="#E8EAEF"/></Style>
+    <Style TargetType="TabItem"><Setter Property="Visibility" Value="Collapsed"/><Setter Property="Foreground" Value="#111111"/></Style>
     <Style TargetType="TabControl">
       <Setter Property="Template">
         <Setter.Value>
@@ -1448,7 +1440,7 @@ $script:WwtXaml = @'
               <Track.Thumb>
                 <Thumb>
                   <Thumb.Template>
-                    <ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#333A47" Margin="2"/></ControlTemplate>
+                    <ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#C8C8C3" Margin="2"/></ControlTemplate>
                   </Thumb.Template>
                 </Thumb>
               </Track.Thumb>
@@ -1468,7 +1460,7 @@ $script:WwtXaml = @'
                   <Track.Thumb>
                     <Thumb>
                       <Thumb.Template>
-                        <ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#333A47" Margin="2"/></ControlTemplate>
+                        <ControlTemplate TargetType="Thumb"><Border CornerRadius="4" Background="#C8C8C3" Margin="2"/></ControlTemplate>
                       </Thumb.Template>
                     </Thumb>
                   </Track.Thumb>
@@ -1481,12 +1473,12 @@ $script:WwtXaml = @'
     </Style>
 
     <Style TargetType="GridViewColumnHeader">
-      <Setter Property="Foreground" Value="#8F97A6"/>
+      <Setter Property="Foreground" Value="#6B6B66"/>
       <Setter Property="HorizontalContentAlignment" Value="Left"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="GridViewColumnHeader">
-            <Border Background="#14171D" BorderBrush="#252A33" BorderThickness="0,0,0,1" Padding="10,8">
+            <Border Background="#FFFFFF" BorderBrush="#E2E2DE" BorderThickness="0,0,0,1" Padding="10,8">
               <ContentPresenter HorizontalAlignment="Left"/>
             </Border>
           </ControlTemplate>
@@ -1494,16 +1486,16 @@ $script:WwtXaml = @'
       </Setter>
     </Style>
     <Style TargetType="ListViewItem">
-      <Setter Property="Foreground" Value="#E8EAEF"/>
+      <Setter Property="Foreground" Value="#111111"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="ListViewItem">
-            <Border x:Name="B" Background="Transparent" Padding="4,7" BorderBrush="#1F242C" BorderThickness="0,0,0,1">
+            <Border x:Name="B" Background="Transparent" Padding="4,7" BorderBrush="#EDEDEA" BorderThickness="0,0,0,1">
               <GridViewRowPresenter/>
             </Border>
             <ControlTemplate.Triggers>
-              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#1D222B"/></Trigger>
-              <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="#24314F"/></Trigger>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="#FFFFFF"/></Trigger>
+              <Trigger Property="IsSelected" Value="True"><Setter TargetName="B" Property="Background" Value="#111111"/></Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -1511,13 +1503,24 @@ $script:WwtXaml = @'
     </Style>
   </Window.Resources>
 
-  <Border Name="WindowFrame" BorderBrush="#2A2F3A" BorderThickness="1" Background="#0F1115">
-  <Grid Background="#0F1115">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="236"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border Name="WindowFrame" BorderBrush="#D5D5D0" BorderThickness="1" Background="#F3F3F0">
+  <Grid>
+    <Grid.Background>
+      <DrawingBrush TileMode="Tile" Viewport="0,0,22,22" ViewportUnits="Absolute">
+        <DrawingBrush.Drawing>
+          <DrawingGroup>
+            <GeometryDrawing Brush="#F3F3F0"><GeometryDrawing.Geometry><RectangleGeometry Rect="0,0,22,22"/></GeometryDrawing.Geometry></GeometryDrawing>
+            <GeometryDrawing Brush="#D9D9D4"><GeometryDrawing.Geometry><EllipseGeometry Center="11,11" RadiusX="1" RadiusY="1"/></GeometryDrawing.Geometry></GeometryDrawing>
+          </DrawingGroup>
+        </DrawingBrush.Drawing>
+      </DrawingBrush>
+    </Grid.Background>
+    <Grid.ColumnDefinitions><ColumnDefinition Width="248"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
 
     <!-- Sidebar -->
-    <Border Background="#12151B" BorderBrush="#20252E" BorderThickness="0,0,1,0">
-      <DockPanel Margin="14,0">
+    <Border Background="#FFFFFF" BorderBrush="#E2E2DE" BorderThickness="1" CornerRadius="20" Margin="12,12,0,12">
+      <Border.Effect><DropShadowEffect Color="#000000" BlurRadius="24" ShadowDepth="4" Direction="270" Opacity="0.08"/></Border.Effect>
+      <DockPanel Margin="12,0">
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="8,18,0,26">
           <Border Width="38" Height="38" CornerRadius="10" Background="{StaticResource AccentGradient}">
             <Canvas Width="22" Height="18">
@@ -1530,12 +1533,12 @@ $script:WwtXaml = @'
             </Canvas>
           </Border>
           <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="WhyWeTweakin" FontSize="16" FontWeight="SemiBold"/>
+            <TextBlock Text="WhyWeTweakin" FontSize="15" FontWeight="Bold" FontFamily="Cascadia Mono, Consolas"/>
             <TextBlock Name="VersionText" Style="{StaticResource Label}" FontSize="11"/>
           </StackPanel>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom" Margin="0,0,0,16">
-          <Border Height="1" Background="#20252E" Margin="4,0,4,10"/>
+          <Border Height="1" Background="#E2E2DE" Margin="4,0,4,10"/>
           <Button Name="RestorePointBtn" Style="{StaticResource Side}">
             <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE81C;" FontFamily="Segoe MDL2 Assets" Width="30" VerticalAlignment="Center"/><TextBlock Text="Create restore point"/></StackPanel>
           </Button>
@@ -1544,26 +1547,19 @@ $script:WwtXaml = @'
           </Button>
         </StackPanel>
         <StackPanel>
-          <RadioButton Name="NavHome" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="Home" IsChecked="True"/>
-          <RadioButton Name="NavTweaks" Style="{StaticResource Nav}" Tag="&#xE945;" Content="Tweaks"/>
-          <RadioButton Name="NavDebloat" Style="{StaticResource Nav}" Tag="&#xE74D;" Content="Debloat"/>
-          <RadioButton Name="NavApps" Style="{StaticResource Nav}" Tag="&#xE896;" Content="Install apps"/>
-          <RadioButton Name="NavBoost" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="Game Boost"/>
-          <RadioButton Name="NavStartup" Style="{StaticResource Nav}" Tag="&#xE7E8;" Content="Startup apps"/>
-          <RadioButton Name="NavSettings" Style="{StaticResource Nav}" Tag="&#xE713;" Content="Settings"/>
+          <RadioButton Name="NavHome" Style="{StaticResource Nav}" Tag="&#xE80F;" Content="HOME" IsChecked="True"/>
+          <RadioButton Name="NavTweaks" Style="{StaticResource Nav}" Tag="&#xE945;" Content="TWEAKS"/>
+          <RadioButton Name="NavDebloat" Style="{StaticResource Nav}" Tag="&#xE74D;" Content="DEBLOAT"/>
+          <RadioButton Name="NavApps" Style="{StaticResource Nav}" Tag="&#xE896;" Content="APPS"/>
+          <RadioButton Name="NavBoost" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="GAME BOOST"/>
+          <RadioButton Name="NavStartup" Style="{StaticResource Nav}" Tag="&#xE7E8;" Content="STARTUP"/>
+          <RadioButton Name="NavSettings" Style="{StaticResource Nav}" Tag="&#xE713;" Content="SETTINGS"/>
         </StackPanel>
       </DockPanel>
     </Border>
 
     <!-- Main -->
     <Grid Grid.Column="1">
-      <Grid.Background>
-        <RadialGradientBrush Center="0.9,0" GradientOrigin="0.9,0" RadiusX="0.75" RadiusY="0.65">
-          <GradientStop Color="#1B2542" Offset="0"/>
-          <GradientStop Color="#141827" Offset="0.45"/>
-          <GradientStop Color="#0F1115" Offset="1"/>
-        </RadialGradientBrush>
-      </Grid.Background>
       <Grid.RowDefinitions>
         <RowDefinition Height="38"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
       </Grid.RowDefinitions>
@@ -1578,19 +1574,19 @@ $script:WwtXaml = @'
       </DockPanel>
 
       <DockPanel Grid.Row="1" Margin="32,6,32,16">
-        <Border DockPanel.Dock="Right" Name="BusyPill" Visibility="Collapsed" CornerRadius="14" Background="#1F2940" Padding="12,5" VerticalAlignment="Center">
+        <Border DockPanel.Dock="Right" Name="BusyPill" Visibility="Collapsed" CornerRadius="14" Background="#111111" Padding="12,5" VerticalAlignment="Center">
           <StackPanel Orientation="Horizontal">
-            <Ellipse Width="8" Height="8" Fill="#5B8CFF" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <TextBlock Name="BusyText" Foreground="#AFC6FF"/>
+            <Ellipse Width="8" Height="8" Fill="#22C55E" VerticalAlignment="Center" Margin="0,0,8,0"/>
+            <TextBlock Name="BusyText" Foreground="#FFFFFF"/>
           </StackPanel>
         </Border>
         <StackPanel>
-          <TextBlock Name="PageTitle" Text="Home" FontSize="26" FontWeight="SemiBold"/>
+          <TextBlock Name="PageTitle" Text="Home" FontSize="26" FontWeight="Bold" FontFamily="Cascadia Mono, Consolas"/>
           <TextBlock Name="PageSub" Style="{StaticResource Label}" FontSize="13" Margin="0,2,0,0" TextWrapping="Wrap"/>
         </StackPanel>
       </DockPanel>
 
-      <Border Grid.Row="2" Name="UpdateBanner" Visibility="Collapsed" Margin="32,0,32,14" CornerRadius="10" Background="#18233B" BorderBrush="#2F4B86" BorderThickness="1" Padding="16,10">
+      <Border Grid.Row="2" Name="UpdateBanner" Visibility="Collapsed" Margin="32,0,32,14" CornerRadius="10" Background="#FFFFFF" BorderBrush="#111111" BorderThickness="1" Padding="16,10">
         <DockPanel>
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
             <Button Name="UpdateNowBtn" Content="Update now" Style="{StaticResource Primary}" Margin="0,0,8,0"/>
@@ -1602,7 +1598,7 @@ $script:WwtXaml = @'
         </DockPanel>
       </Border>
 
-      <TabControl Grid.Row="3" Name="Tabs" Margin="32,0,18,0" Foreground="#E8EAEF">
+      <TabControl Grid.Row="3" Name="Tabs" Margin="32,0,18,0" Foreground="#111111">
         <!-- 0 Home -->
         <TabItem>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0">
@@ -1630,9 +1626,8 @@ $script:WwtXaml = @'
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                       <Grid Width="68" Height="68">
-                        <Ellipse Stroke="#252A35" StrokeThickness="6"/>
-                        <Path Name="CpuRing" Stroke="#5B8CFF" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
-                          <Path.Effect><DropShadowEffect Color="#5B8CFF" BlurRadius="12" ShadowDepth="0" Opacity="0.6"/></Path.Effect>
+                        <Ellipse Stroke="#E6E6E2" StrokeThickness="6"/>
+                        <Path Name="CpuRing" Stroke="#2F6BFF" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
                         </Path>
                         <TextBlock Name="CpuValue" Text="-" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Grid>
@@ -1641,7 +1636,7 @@ $script:WwtXaml = @'
                         <TextBlock Name="CpuSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                       </StackPanel>
                     </Grid>
-                    <Canvas Name="CpuChart" Height="40" Margin="0,14,0,0" ClipToBounds="True"><Polyline Name="CpuLine" Stroke="#5B8CFF" StrokeThickness="1.6" StrokeLineJoin="Round"/></Canvas>
+                    <Canvas Name="CpuChart" Height="40" Margin="0,14,0,0" ClipToBounds="True"><Polyline Name="CpuLine" Stroke="#2F6BFF" StrokeThickness="1.6" StrokeLineJoin="Round"/></Canvas>
                   </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Tile}">
@@ -1649,9 +1644,8 @@ $script:WwtXaml = @'
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                       <Grid Width="68" Height="68">
-                        <Ellipse Stroke="#252A35" StrokeThickness="6"/>
+                        <Ellipse Stroke="#E6E6E2" StrokeThickness="6"/>
                         <Path Name="MemRing" Stroke="#8B5CF6" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
-                          <Path.Effect><DropShadowEffect Color="#8B5CF6" BlurRadius="12" ShadowDepth="0" Opacity="0.6"/></Path.Effect>
                         </Path>
                         <TextBlock Name="MemValue" Text="-" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Grid>
@@ -1668,9 +1662,8 @@ $script:WwtXaml = @'
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                       <Grid Width="68" Height="68">
-                        <Ellipse Stroke="#252A35" StrokeThickness="6"/>
-                        <Path Name="GpuRing" Stroke="#38C793" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
-                          <Path.Effect><DropShadowEffect Color="#38C793" BlurRadius="12" ShadowDepth="0" Opacity="0.6"/></Path.Effect>
+                        <Ellipse Stroke="#E6E6E2" StrokeThickness="6"/>
+                        <Path Name="GpuRing" Stroke="#16A34A" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
                         </Path>
                         <TextBlock Name="GpuValue" Text="-" FontSize="16" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Grid>
@@ -1679,14 +1672,14 @@ $script:WwtXaml = @'
                         <TextBlock Name="GpuSub" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0"/>
                       </StackPanel>
                     </Grid>
-                    <Canvas Name="GpuChart" Height="40" Margin="0,14,0,0" ClipToBounds="True"><Polyline Name="GpuLine" Stroke="#38C793" StrokeThickness="1.6" StrokeLineJoin="Round"/></Canvas>
+                    <Canvas Name="GpuChart" Height="40" Margin="0,14,0,0" ClipToBounds="True"><Polyline Name="GpuLine" Stroke="#16A34A" StrokeThickness="1.6" StrokeLineJoin="Round"/></Canvas>
                   </StackPanel>
                 </Border>
                 <Border Style="{StaticResource Tile}">
                   <StackPanel>
                     <Grid>
                       <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                      <Border Width="68" Height="68" CornerRadius="34" Background="#2A2416">
+                      <Border Width="68" Height="68" CornerRadius="34" Background="#FFF3D6">
                         <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="24" Foreground="#F5A524" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       </Border>
                       <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
@@ -1743,7 +1736,7 @@ $script:WwtXaml = @'
                 </StackPanel>
                 <Grid HorizontalAlignment="Left" Width="380" VerticalAlignment="Center">
                   <TextBox Name="TweakSearch" Height="34" VerticalContentAlignment="Center"/>
-                  <TextBlock Name="TweakSearchHint" Text="Search tweaks" Foreground="#5F6776" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                  <TextBlock Name="TweakSearchHint" Text="Search tweaks" Foreground="#9A9A95" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
                 </Grid>
               </DockPanel>
               <WrapPanel Name="CategoryChips" Margin="0,0,0,6"/>
@@ -1778,7 +1771,7 @@ $script:WwtXaml = @'
               <TextBlock Name="WingetNote" TextWrapping="Wrap" Style="{StaticResource Label}" FontSize="13" Margin="0,0,0,10" Visibility="Collapsed"/>
               <Grid Width="380" HorizontalAlignment="Left" Margin="0,0,0,10">
                 <TextBox Name="AppSearch" Height="34" VerticalContentAlignment="Center"/>
-                <TextBlock Name="AppSearchHint" Text="Search apps" Foreground="#5F6776" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
+                <TextBlock Name="AppSearchHint" Text="Search apps" Foreground="#9A9A95" Margin="12,0,0,0" VerticalAlignment="Center" IsHitTestVisible="False"/>
               </Grid>
               <WrapPanel>
                 <Button Name="CheckInstalledBtn" Content="Check what's installed"/>
@@ -1796,10 +1789,10 @@ $script:WwtXaml = @'
         <TabItem>
           <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0">
             <StackPanel>
-              <Border Name="BoostHero" Style="{StaticResource Card}" Padding="22,20" BorderBrush="#222731">
+              <Border Name="BoostHero" Style="{StaticResource Card}" Padding="22,20" BorderBrush="#E2E2DE">
                 <Grid>
                   <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                  <Border Name="BoostBadge" Width="56" Height="56" CornerRadius="28" Background="#232833" VerticalAlignment="Center">
+                  <Border Name="BoostBadge" Width="56" Height="56" CornerRadius="28" Background="#EDEDEA" VerticalAlignment="Center">
                     <TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                   </Border>
                   <StackPanel Grid.Column="1" Margin="18,0,12,0" VerticalAlignment="Center">
@@ -1874,8 +1867,8 @@ $script:WwtXaml = @'
               <Button Name="OpenStartupLocationBtn" Content="Open file location"/>
               <Button Name="TaskManagerBtn" Content="Open Task Manager"/>
             </WrapPanel>
-            <Border CornerRadius="12" Background="#181C23" BorderBrush="#222731" BorderThickness="1" Padding="2">
-              <ListView Name="StartupList" Background="Transparent" Foreground="#E8EAEF" BorderThickness="0" SelectionMode="Extended">
+            <Border CornerRadius="12" Background="#FFFFFF" BorderBrush="#E2E2DE" BorderThickness="1" Padding="2">
+              <ListView Name="StartupList" Background="Transparent" Foreground="#111111" BorderThickness="0" SelectionMode="Extended">
                 <ListView.View>
                   <GridView>
                     <GridViewColumn Header="Name" Width="230" DisplayMemberBinding="{Binding Name}"/>
@@ -1932,14 +1925,14 @@ $script:WwtXaml = @'
         </TabItem>
       </TabControl>
 
-      <Border Grid.Row="4" Background="#12151B" BorderBrush="#20252E" BorderThickness="0,1,0,0">
+      <Border Grid.Row="4" Background="#FFFFFF" BorderBrush="#E2E2DE" BorderThickness="0,1,0,0">
         <DockPanel>
           <DockPanel DockPanel.Dock="Top" Margin="32,7,32,7">
             <Button DockPanel.Dock="Right" Name="ActivityToggle" Content="Show activity" Style="{StaticResource Side}" Padding="10,3" Margin="0"/>
-            <TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" Foreground="#5F6776" VerticalAlignment="Center" Margin="0,0,10,0"/>
-            <TextBlock Name="LastLogText" Foreground="#8F97A6" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            <TextBlock Text="&#xE9D9;" FontFamily="Segoe MDL2 Assets" Foreground="#9A9A95" VerticalAlignment="Center" Margin="0,0,10,0"/>
+            <TextBlock Name="LastLogText" Foreground="#6B6B66" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
           </DockPanel>
-          <TextBox Name="LogBox" Visibility="Collapsed" Height="160" IsReadOnly="True" BorderThickness="0" Background="#0F1115" Foreground="#C5CAD3"
+          <TextBox Name="LogBox" Visibility="Collapsed" Height="160" IsReadOnly="True" BorderThickness="0" Background="#F3F3F0" Foreground="#333333"
                    FontFamily="Consolas" FontSize="12" Margin="24,0,24,10" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
         </DockPanel>
       </Border>
@@ -1951,8 +1944,8 @@ $script:WwtXaml = @'
 
 function New-WwtBrush { param([string]$Hex) return (New-Object System.Windows.Media.BrushConverter).ConvertFromString($Hex) }
 
-$script:RiskColors = @{ safe = '#173626'; moderate = '#3A2D12'; advanced = '#3D1C1C' }
-$script:RiskText = @{ safe = '#6EE7A0'; moderate = '#F5C062'; advanced = '#FF8A80' }
+$script:RiskColors = @{ safe = '#DCF3E3'; moderate = '#FBEFD3'; advanced = '#FBE1DE' }
+$script:RiskText = @{ safe = '#15803D'; moderate = '#A16207'; advanced = '#B42318' }
 $script:RiskLabels = @{ safe = 'Safe'; moderate = 'Moderate'; advanced = 'Advanced' }
 $script:RiskOrder = @{ safe = 0; moderate = 1; advanced = 2 }
 $script:PageInfo = @(
@@ -1966,7 +1959,7 @@ $script:PageInfo = @(
 )
 
 function New-WwtPill {
-    param([string]$Text, [string]$Color, [string]$Foreground = '#C9CFDA')
+    param([string]$Text, [string]$Color, [string]$Foreground = '#3A3A37')
     $b = New-Object System.Windows.Controls.Border
     $b.Background = New-WwtBrush $Color
     $b.CornerRadius = New-Object System.Windows.CornerRadius 9
@@ -1982,7 +1975,7 @@ function New-WwtPill {
 function New-WwtRiskPill { param([string]$Risk) return (New-WwtPill $script:RiskLabels[$Risk] $script:RiskColors[$Risk] $script:RiskText[$Risk]) }
 
 function New-WwtText {
-    param([string]$Text, [string]$Color = '#E8EAEF', [double]$Size = 13, [string]$Weight = 'Normal')
+    param([string]$Text, [string]$Color = '#111111', [double]$Size = 13, [string]$Weight = 'Normal')
     $tb = New-Object System.Windows.Controls.TextBlock
     $tb.Text = $Text; $tb.Foreground = New-WwtBrush $Color; $tb.FontSize = $Size; $tb.FontWeight = $Weight
     $tb.TextWrapping = 'Wrap'
@@ -2000,11 +1993,11 @@ function New-WwtRow {
     foreach ($p in $Pills) { if ($p) { [void]$head.Children.Add($p) } }
     $status = New-Object System.Windows.Controls.TextBlock
     $status.Margin = New-Object System.Windows.Thickness 10, 0, 0, 0
-    $status.Foreground = New-WwtBrush '#5FD08A'; $status.FontSize = 12; $status.VerticalAlignment = 'Center'
+    $status.Foreground = New-WwtBrush '#15803D'; $status.FontSize = 12; $status.VerticalAlignment = 'Center'
     [void]$head.Children.Add($status)
     [void]$stack.Children.Add($head)
     if ($Description) {
-        $desc = New-WwtText $Description '#8F97A6' 12.5
+        $desc = New-WwtText $Description '#6B6B66' 12.5
         $desc.Margin = New-Object System.Windows.Thickness 0, 3, 0, 0
         [void]$stack.Children.Add($desc)
     }
@@ -2029,11 +2022,11 @@ function New-WwtTweakRow {
     foreach ($p in $Pills) { if ($p) { [void]$head.Children.Add($p) } }
     $status = New-Object System.Windows.Controls.TextBlock
     $status.Margin = New-Object System.Windows.Thickness 10, 0, 0, 0
-    $status.Foreground = New-WwtBrush '#8FB3FF'; $status.FontSize = 12; $status.VerticalAlignment = 'Center'
+    $status.Foreground = New-WwtBrush '#2F6BFF'; $status.FontSize = 12; $status.VerticalAlignment = 'Center'
     [void]$head.Children.Add($status)
     [void]$stack.Children.Add($head)
     if ($Description) {
-        $desc = New-WwtText $Description '#8F97A6' 12.5
+        $desc = New-WwtText $Description '#6B6B66' 12.5
         $desc.Margin = New-Object System.Windows.Thickness 0, 3, 0, 0
         [void]$stack.Children.Add($desc)
     }
@@ -2061,8 +2054,8 @@ function New-WwtHeader {
     param([string]$Text, [string]$Sub)
     $sp = New-Object System.Windows.Controls.StackPanel
     $sp.Margin = New-Object System.Windows.Thickness 2, 16, 0, 8
-    [void]$sp.Children.Add((New-WwtText $Text '#E8EAEF' 16 'SemiBold'))
-    if ($Sub) { [void]$sp.Children.Add((New-WwtText $Sub '#8F97A6' 12.5)) }
+    [void]$sp.Children.Add((New-WwtText $Text '#111111' 16 'SemiBold'))
+    if ($Sub) { [void]$sp.Children.Add((New-WwtText $Sub '#6B6B66' 12.5)) }
     return $sp
 }
 
@@ -2073,8 +2066,8 @@ function New-WwtKeyValue {
     $c1 = New-Object System.Windows.Controls.ColumnDefinition; $c1.Width = New-Object System.Windows.GridLength 120
     $c2 = New-Object System.Windows.Controls.ColumnDefinition
     $g.ColumnDefinitions.Add($c1); $g.ColumnDefinitions.Add($c2)
-    $k = New-WwtText $Key '#8F97A6' 13
-    $v = New-WwtText $Value '#E8EAEF' 13
+    $k = New-WwtText $Key '#6B6B66' 13
+    $v = New-WwtText $Value '#111111' 13
     [System.Windows.Controls.Grid]::SetColumn($v, 1)
     [void]$g.Children.Add($k); [void]$g.Children.Add($v)
     return $g
@@ -2552,12 +2545,12 @@ function Show-WwtGui {
                 $u.TopPanel.Children.Clear()
                 foreach ($p in $stats.Top) {
                     $g = New-WwtKeyValue $p.Name ''
-                    $g.Children[0].Foreground = New-WwtBrush '#E8EAEF'
+                    $g.Children[0].Foreground = New-WwtBrush '#111111'
                     $g.Children[0].TextTrimming = 'CharacterEllipsis'; $g.Children[0].TextWrapping = 'NoWrap'
                     $g.ColumnDefinitions[0].Width = New-Object System.Windows.GridLength 1, 'Star'
                     $g.ColumnDefinitions[1].Width = New-Object System.Windows.GridLength 150
                     $g.Children[1].Text = ('{0,5:0.0}% CPU   {1}' -f $p.Cpu, (Format-WwtBytes $p.Mem 0))
-                    $g.Children[1].Foreground = New-WwtBrush '#8F97A6'
+                    $g.Children[1].Foreground = New-WwtBrush '#6B6B66'
                     $g.Children[1].TextAlignment = 'Right'
                     [void]$u.TopPanel.Children.Add($g)
                 }
@@ -2576,13 +2569,13 @@ function Show-WwtGui {
             if ($d.VolumeLabel) { $label += "  $($d.VolumeLabel)" }
             $g = New-WwtKeyValue $label "$(Format-WwtBytes $d.TotalFreeSpace 0) free of $(Format-WwtBytes $d.TotalSize 0)"
             $g.Margin = New-Object System.Windows.Thickness 0, 0, 0, 6
-            $g.Children[0].Foreground = New-WwtBrush '#E8EAEF'
+            $g.Children[0].Foreground = New-WwtBrush '#111111'
             $g.ColumnDefinitions[0].Width = New-Object System.Windows.GridLength 1, 'Star'
             $g.ColumnDefinitions[1].Width = [System.Windows.GridLength]::Auto
-            $g.Children[1].Foreground = New-WwtBrush '#8F97A6'
+            $g.Children[1].Foreground = New-WwtBrush '#6B6B66'
             [void]$panel.Children.Add($g)
-            $color = '#5B8CFF'
-            if ($pct -ge 90) { $color = '#FF6B6B' } elseif ($pct -ge 75) { $color = '#F5A524' }
+            $color = '#111111'
+            if ($pct -ge 90) { $color = '#DC2626' } elseif ($pct -ge 75) { $color = '#F5A524' }
             $m = New-WwtMeter $pct $color
             $m.Margin = New-Object System.Windows.Thickness 0, 0, 0, 14
             [void]$panel.Children.Add($m)
@@ -2594,7 +2587,7 @@ function Show-WwtGui {
         if ($Hw -is [System.Collections.IList]) { $Hw = @($Hw)[0] }
         $panel = $script:ui.HwPanel
         $panel.Children.Clear()
-        if (-not $Hw) { [void]$panel.Children.Add((New-WwtText 'Could not read hardware details.' '#8F97A6')); return }
+        if (-not $Hw) { [void]$panel.Children.Add((New-WwtText 'Could not read hardware details.' '#6B6B66')); return }
         if ($Hw.Os) { $script:ui.OsText.Text = $Hw.Os }
         if ($Hw.Cpu) { [void]$panel.Children.Add((New-WwtKeyValue 'Processor' "$($Hw.Cpu)`n$($Hw.CpuCores)")); $script:ui.CpuSub.Text = $Hw.Cpu }
         foreach ($g in @($Hw.Gpus)) { if ($g) { [void]$panel.Children.Add((New-WwtKeyValue 'Graphics' $g)) } }
@@ -2648,9 +2641,9 @@ function Show-WwtGui {
         [void]$ui.TweakPanel.Children.Add($h)
         foreach ($t in $items) {
             $pills = @(New-WwtRiskPill $t.risk)
-            if ($t.action) { $pills += New-WwtPill 'One-time' '#262B35' }
-            if ($t.reboot) { $pills += New-WwtPill 'Restart' '#262B35' } elseif ($t.signOut) { $pills += New-WwtPill 'Sign out' '#262B35' }
-            if ($t.recommended) { $pills += New-WwtPill 'Recommended' '#1F2C4D' '#9DB8FF' }
+            if ($t.action) { $pills += New-WwtPill 'One-time' '#ECECE8' }
+            if ($t.reboot) { $pills += New-WwtPill 'Restart' '#ECECE8' } elseif ($t.signOut) { $pills += New-WwtPill 'Sign out' '#ECECE8' }
+            if ($t.recommended) { $pills += New-WwtPill 'Recommended' '#111111' '#FFFFFF' }
             $row = New-WwtTweakRow -Title $t.name -Description $t.description -Pills $pills -Action:([bool]$t.action)
             $row.Border.ToolTip = "id: $($t.id)`nSource: $(@($t.source) -join ', ')`n$($risks.($t.risk))"
             $row.Tweak = $t
@@ -2776,7 +2769,7 @@ function Show-WwtGui {
         [void]$ui.BloatPanel.Children.Add((New-WwtHeader -Text $g.Title -Sub $g.Sub))
         foreach ($p in @($script:DebloatConfig.packages | Where-Object { $_.risk -eq $g.Risk } | Sort-Object name)) {
             $pills = @(New-WwtRiskPill $p.risk)
-            if (-not $p.storeId) { $pills += New-WwtPill 'No reinstall' '#262B35' }
+            if (-not $p.storeId) { $pills += New-WwtPill 'No reinstall' '#ECECE8' }
             $row = New-WwtRow -Title $p.name -Description $p.description -Pills $pills
             $row.Border.ToolTip = "Package: $($p.package)"
             $row.Package = $p
@@ -2801,7 +2794,7 @@ function Show-WwtGui {
             $has = [bool]@($Installed | Where-Object { $_ -like $pattern }).Count
             $row.Package | Add-Member -NotePropertyName installed -NotePropertyValue $has -Force
             if ($has) { $row.Border.Opacity = 1; $row.Status.Text = 'Installed' } else { $row.Border.Opacity = 0.5; $row.Status.Text = 'Not installed' }
-            $row.Status.Foreground = New-WwtBrush '#8F97A6'
+            $row.Status.Foreground = New-WwtBrush '#6B6B66'
         }
         $script:BloatChecked = $true
         Update-WwtHomeCounts
@@ -2841,7 +2834,7 @@ function Show-WwtGui {
     }
     if (-not (Test-WwtWinget)) {
         $ui.WingetNote.Text = 'winget was not found. Install or update "App Installer" from the Microsoft Store to use this page.'
-        $ui.WingetNote.Foreground = New-WwtBrush '#F5C062'
+        $ui.WingetNote.Foreground = New-WwtBrush '#A16207'
         $ui.WingetNote.Visibility = 'Visible'
     }
     $ui.AppSearch.Add_TextChanged({
@@ -2988,16 +2981,16 @@ function Show-WwtGui {
         }
         $u.BoostHistoryPanel.Children.Clear()
         $hist = @(Get-WwtBoostHistory | Select-Object -First 8)
-        if (-not $hist.Count) { [void]$u.BoostHistoryPanel.Children.Add((New-WwtText 'No games boosted yet.' '#8F97A6')); return }
+        if (-not $hist.Count) { [void]$u.BoostHistoryPanel.Children.Add((New-WwtText 'No games boosted yet.' '#6B6B66')); return }
         foreach ($h in $hist) {
             $when = ''
             try { $when = ([datetime]$h.started).ToString('ddd d MMM, HH:mm') } catch { }
             $n = @($h.lowered).Count
             $g = New-WwtKeyValue ([string]$h.game) "$when  -  $($h.minutes) min, $n app$(if ($n -ne 1) { 's' }) lowered"
-            $g.Children[0].Foreground = New-WwtBrush '#E8EAEF'
+            $g.Children[0].Foreground = New-WwtBrush '#111111'
             $g.ColumnDefinitions[0].Width = New-Object System.Windows.GridLength 1, 'Star'
             $g.ColumnDefinitions[1].Width = [System.Windows.GridLength]::Auto
-            $g.Children[1].Foreground = New-WwtBrush '#8F97A6'
+            $g.Children[1].Foreground = New-WwtBrush '#6B6B66'
             [void]$u.BoostHistoryPanel.Children.Add($g)
         }
     }
@@ -3014,15 +3007,15 @@ function Show-WwtGui {
             $u.BoostStatus.Text = [string]$global:WwtSync.BoostStatus
             if ($u.BoostToggleBtn.IsEnabled) { $u.BoostToggleBtn.Content = 'Turn off' }
             $u.QuickBoostBtn.Content = 'Turn off Game Boost'
-            $u.BoostHero.BorderBrush = New-WwtBrush '#5B8CFF'
+            $u.BoostHero.BorderBrush = New-WwtBrush '#111111'
             $u.BoostBadge.Background = $u.Window.FindResource('AccentGradient')
             if ($detail) { $u.HomeBoost.Text = 'Boosting' } else { $u.HomeBoost.Text = 'On' }
         } else {
             $u.BoostStatus.Text = 'Off'
             $u.BoostToggleBtn.Content = 'Turn on'
             $u.QuickBoostBtn.Content = 'Turn on Game Boost'
-            $u.BoostHero.BorderBrush = New-WwtBrush '#222731'
-            $u.BoostBadge.Background = New-WwtBrush '#232833'
+            $u.BoostHero.BorderBrush = New-WwtBrush '#E2E2DE'
+            $u.BoostBadge.Background = New-WwtBrush '#EDEDEA'
             $u.HomeBoost.Text = 'Off'
         }
         $p = $u.BoostNowPanel
@@ -3030,7 +3023,7 @@ function Show-WwtGui {
         if ($detail) {
             [void]$p.Children.Add((New-WwtText $detail.Game '#FFFFFF' 18 'SemiBold'))
             $mins = [int]((Get-Date) - $detail.Started).TotalMinutes
-            $sub = New-WwtText "Playing for $mins min" '#8F97A6' 13
+            $sub = New-WwtText "Playing for $mins min" '#6B6B66' 13
             $sub.Margin = New-Object System.Windows.Thickness 0, 0, 0, 10
             [void]$p.Children.Add($sub)
             $facts = @()
@@ -3041,9 +3034,9 @@ function Show-WwtGui {
             if ($low.Count) { [void]$p.Children.Add((New-WwtKeyValue 'Lowered' ($low -join ', '))) }
             else { [void]$p.Children.Add((New-WwtKeyValue 'Lowered' 'Nothing is in the way so far.')) }
         } elseif ($script:Boost) {
-            [void]$p.Children.Add((New-WwtText 'Watching for a game. Start one and Game Boost takes over.' '#8F97A6' 13))
+            [void]$p.Children.Add((New-WwtText 'Watching for a game. Start one and Game Boost takes over.' '#6B6B66' 13))
         } else {
-            [void]$p.Children.Add((New-WwtText 'Game Boost is off. Turn it on, then start a game.' '#8F97A6' 13))
+            [void]$p.Children.Add((New-WwtText 'Game Boost is off. Turn it on, then start a game.' '#6B6B66' 13))
         }
         if ($script:BoostWasActive -and -not $detail) { Update-WwtBoostHistory }
         $script:BoostWasActive = [bool]$detail
