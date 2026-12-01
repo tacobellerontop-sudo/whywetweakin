@@ -1235,7 +1235,7 @@ public static class WwtNative {
                 $label = "Drive health: $($disk.FriendlyName)"
                 $rel = $null
                 try { $rel = $disk | Get-StorageReliabilityCounter -ErrorAction Stop } catch { }
-                $bits = @("$($disk.MediaType) $($disk.BusType)".Trim())
+                $bits = @(("$($disk.MediaType) $($disk.BusType)" -replace 'Unspecified', '').Trim())
                 if ($rel -and $rel.Wear -ne $null -and $rel.Wear -gt 0) { $bits += "$($rel.Wear)% worn" }
                 if ($rel -and $rel.Temperature) { $bits += "$($rel.Temperature) C" }
                 $txt = "$($disk.HealthStatus). $($bits -join ', ')".Trim(' ', ',')
@@ -1349,7 +1349,15 @@ public static class WwtNative {
             $ping = New-Object System.Net.NetworkInformation.Ping
             $times = @()
             foreach ($i in 1..3) { $r = $ping.Send('1.1.1.1', 1500); if ($r.Status -eq 'Success') { $times += $r.RoundtripTime } }
-            if (-not $times.Count) { Add-Check (New-WwtCheck 'Network' 'Internet' 'bad' 'No reply from the internet.' 'Check your cable or Wi-Fi, then restart the router.') }
+            if (-not $times.Count) {
+                # Some networks block ping; try opening a web connection instead.
+                $tcp = New-Object System.Net.Sockets.TcpClient
+                $sw = [Diagnostics.Stopwatch]::StartNew()
+                $okTcp = $false
+                try { $okTcp = $tcp.ConnectAsync('1.1.1.1', 443).Wait(3000) -and $tcp.Connected } catch { } finally { $tcp.Close() }
+                if ($okTcp) { Add-Check (New-WwtCheck 'Network' 'Internet' 'ok' "Connected. $($sw.ElapsedMilliseconds) ms to Cloudflare (this network blocks ping).") }
+                else { Add-Check (New-WwtCheck 'Network' 'Internet' 'bad' 'No reply from the internet.' 'Check your cable or Wi-Fi, then restart the router.') }
+            }
             else {
                 $avg = [int](($times | Measure-Object -Average).Average)
                 $lost = 3 - $times.Count
@@ -3246,14 +3254,16 @@ function Show-WwtGui {
         $bad = @($list | Where-Object { $_.State -eq 'bad' }).Count
         $warn = @($list | Where-Object { $_.State -eq 'warn' }).Count
         $ok = @($list | Where-Object { $_.State -eq 'ok' }).Count
-        if ($bad) { $script:ui.DiagHeadline.Text = "$bad problem(s) found" }
-        elseif ($warn) { $script:ui.DiagHeadline.Text = "$warn thing(s) to check" }
+        if ($bad -eq 1) { $script:ui.DiagHeadline.Text = '1 problem found' }
+        elseif ($bad) { $script:ui.DiagHeadline.Text = "$bad problems found" }
+        elseif ($warn -eq 1) { $script:ui.DiagHeadline.Text = '1 thing to check' }
+        elseif ($warn) { $script:ui.DiagHeadline.Text = "$warn things to check" }
         else { $script:ui.DiagHeadline.Text = 'All good' }
-        $script:ui.DiagSummary.Text = "Checked at $(Get-Date -Format 'HH:mm'). $($list.Count) checks: $ok OK, $warn to check, $bad problem(s)."
+        $script:ui.DiagSummary.Text = "Checked at $(Get-Date -Format 'HH:mm'). $($list.Count) checks: $ok OK, $warn to check, $bad with a problem."
         $script:ui.DiagSaveBtn.IsEnabled = $list.Count -gt 0
     }
     function script:Start-WwtDiagnostics {
-        $script:ui.DiagSummary.Text = 'Checking... this takes a few seconds.'
+        $script:ui.DiagSummary.Text = 'Checking... this takes about 15 seconds.'
         Start-WwtJob -Title 'Running diagnostics' -Work $script:DiagWork -Arguments @{} -OnDone { param($r) Show-WwtDiagResults $r }
     }
     $ui.DiagRunBtn.Add_Click({ Start-WwtDiagnostics })
