@@ -1241,7 +1241,7 @@ public static class WwtNative {
                 $txt = "$($disk.HealthStatus). $($bits -join ', ')".Trim(' ', ',')
                 if ("$($disk.HealthStatus)" -ne 'Healthy') { Add-Check (New-WwtCheck 'Storage' $label 'bad' $txt 'Back up your files now. Windows reports this drive may be failing.') }
                 elseif ($rel -and $rel.Wear -ge 80) { Add-Check (New-WwtCheck 'Storage' $label 'warn' $txt 'This SSD is near the end of its rated life. Keep backups.') }
-                elseif ($rel -and $rel.Temperature -ge 70) { Add-Check (New-WwtCheck 'Storage' $label 'warn' $txt 'The drive runs hot. Check its cooling.') }
+                elseif ($rel -and $rel.Temperature -ge 75) { Add-Check (New-WwtCheck 'Storage' $label 'warn' $txt 'The drive runs hot. Check its cooling.') }
                 else { Add-Check (New-WwtCheck 'Storage' $label 'ok' $txt) }
             }
         } catch { }

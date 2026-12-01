@@ -12,11 +12,17 @@ A lightweight Windows 10/11 tweaks utility. One PowerShell script, no install.
 - **Install apps**: pick from about 80 common apps and install, update or uninstall them with winget.
 - **Game Boost**: an automatic game mode. It spots a game starting, gives it High priority, lowers busy background apps (never voice chat, music, recording or anti-cheat), switches to a performance power plan, holds a 0.5 ms timer, and puts everything back when the game closes. It learns which apps got in the way of each game and moves them aside straight away next time, and keeps a history of your sessions. It can turn itself on when the app opens, and the app can open minimized when you sign in.
 - **Startup apps**: see everything that starts when you sign in and turn entries off or on.
+- **Cleaner**: scan and clean temp files, Windows Update and Delivery Optimization caches, error reports and crash dumps, old logs, the thumbnail cache, the Recycle Bin, browser and app caches (never passwords, history or sign-ins) and shader caches. It only deletes files inside those folders, skips files in use, and never follows links out of them. Cleaning can't be undone, so it asks first.
+- **Diagnostics**: a read-only health check (Windows Update, pending restart, free space, drive health and wear, drivers, battery wear, blue screens, unexpected shutdowns, app crashes, antivirus, firewall, UAC, Secure Boot, TPM, restore points, internet and DNS) that says what to do about anything it finds, with a saved report and shortcuts to System File Checker, DISM, chkdsk, the memory test, the battery report and reliability history.
 - **Undo**: every tweak records the exact values it changes and puts them back on undo. There's also a one-click "Undo everything" and a restore point button.
 - **System tray**: closing or minimizing the window keeps WhyWeTweakin in the tray, where it pauses the live graphs and uses almost nothing. Game Boost keeps working there. Right-click the icon to exit, or turn this off in Settings.
 - **Updates**: the app checks for a new version when it opens and asks before updating. You can skip a version or turn the check off in Settings.
 
 ![Tweaks page](docs/screenshots/tweaks.png)
+
+![Cleaner page](docs/screenshots/cleaner.png)
+
+![Diagnostics page](docs/screenshots/diagnostics.png)
 
 ![Game Boost page](docs/screenshots/game-boost.png)
 
