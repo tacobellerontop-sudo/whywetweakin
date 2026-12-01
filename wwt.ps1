@@ -55,7 +55,7 @@ param(
     [switch]$EngineOnly
 )
 
-$script:WwtVersion = '0.6.0'
+$script:WwtVersion = '0.7.0'
 # Release builds (tools/build.py) replace the next line with the config files, so the script works offline.
 $script:WwtEmbeddedConfig = $null
 $script:WwtRawBase = 'https://raw.githubusercontent.com/tacobellerontop-sudo/whywetweakin/main'
@@ -1024,6 +1024,390 @@ public static class WwtNative {
             Write-WwtLog 'Game Boost is off.'
         }
     }
+
+    # ------------------------------------------------------------ file cleaner
+    # Each target is a fixed list of folders. Only files are deleted (then empty subfolders); files in use
+    # are skipped, and links/junctions are never followed, so nothing outside these folders is touched.
+    function Get-WwtCleanTargets {
+        $la = $env:LOCALAPPDATA; $ad = $env:APPDATA; $win = $env:windir; $pd = $env:ProgramData
+        $browsers = @(
+            @{ Name = 'Google Chrome'; Root = "$la\Google\Chrome\User Data" },
+            @{ Name = 'Microsoft Edge'; Root = "$la\Microsoft\Edge\User Data" },
+            @{ Name = 'Brave'; Root = "$la\BraveSoftware\Brave-Browser\User Data" },
+            @{ Name = 'Opera GX'; Root = "$ad\Opera Software\Opera GX Stable" },
+            @{ Name = 'Opera'; Root = "$ad\Opera Software\Opera Stable" }
+        )
+        $browserPaths = @()
+        foreach ($b in $browsers) {
+            if (-not (Test-Path -LiteralPath $b.Root)) { continue }
+            $profiles = @($b.Root) + @(Get-ChildItem -LiteralPath $b.Root -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -eq 'Default' -or $_.Name -like 'Profile *' } | ForEach-Object { $_.FullName })
+            foreach ($p in $profiles) { foreach ($c in 'Cache', 'Code Cache', 'GPUCache', 'Service Worker\CacheStorage') { $browserPaths += @{ Path = Join-Path $p $c } } }
+        }
+        foreach ($p in @(Get-ChildItem -LiteralPath "$la\Mozilla\Firefox\Profiles" -Directory -ErrorAction SilentlyContinue)) { $browserPaths += @{ Path = Join-Path $p.FullName 'cache2' } }
+        $appPaths = @()
+        foreach ($app in "$ad\discord", "$ad\Microsoft\Teams", "$ad\Spotify", "$la\Spotify") {
+            foreach ($c in 'Cache', 'Code Cache', 'GPUCache', 'Data', 'Storage') {
+                if ($c -in 'Data', 'Storage' -and $app -notlike '*Spotify') { continue }
+                $appPaths += @{ Path = Join-Path $app $c }
+            }
+        }
+        $appPaths += @{ Path = "$la\Steam\htmlcache" }
+        return @(
+            @{ Id = 'user-temp'; Group = 'Windows'; Name = 'Your temporary files'; Default = $true
+               Description = 'Leftovers that apps and installers put in your Temp folder. Files changed in the last day are kept.'
+               Paths = @(@{ Path = $env:TEMP; MinAgeHours = 24 }) },
+            @{ Id = 'windows-temp'; Group = 'Windows'; Name = 'Windows temporary files'; Default = $true
+               Description = 'The shared Temp folder in Windows. Files changed in the last day are kept.'
+               Paths = @(@{ Path = "$win\Temp"; MinAgeHours = 24 }) },
+            @{ Id = 'update-cache'; Group = 'Windows'; Name = 'Windows Update downloads'; Default = $true
+               Description = 'Update files Windows already installed. Windows downloads them again if it needs them.'
+               Paths = @(@{ Path = "$win\SoftwareDistribution\Download"; MinAgeHours = 72 }) },
+            @{ Id = 'delivery-optimization'; Group = 'Windows'; Name = 'Delivery Optimization cache'; Default = $true
+               Description = 'Update pieces kept to share with other PCs.'
+               Paths = @(@{ Path = "$win\ServiceProfiles\NetworkService\AppData\Local\Microsoft\Windows\DeliveryOptimization\Cache" }) },
+            @{ Id = 'error-reports'; Group = 'Windows'; Name = 'Error reports and app crash dumps'; Default = $true
+               Description = 'Reports Windows saved after apps crashed. They are only useful if you send them to a developer.'
+               Paths = @(@{ Path = "$pd\Microsoft\Windows\WER\ReportArchive" }, @{ Path = "$pd\Microsoft\Windows\WER\ReportQueue" }, @{ Path = "$la\Microsoft\Windows\WER" }, @{ Path = "$la\CrashDumps" }) },
+            @{ Id = 'windows-logs'; Group = 'Windows'; Name = 'Old Windows logs'; Default = $false
+               Description = 'Setup and servicing logs older than a week.'
+               Paths = @(@{ Path = "$win\Logs"; MinAgeHours = 168; Filter = @('*.log', '*.cab', '*.etl', '*.txt') }, @{ Path = "$win\Panther"; MinAgeHours = 168; Filter = @('*.log', '*.etl') }) },
+            @{ Id = 'memory-dumps'; Group = 'Windows'; Name = 'Blue screen memory dumps'; Default = $false
+               Description = 'Saved after a blue screen. Keep them if you are still tracking down a crash.'
+               Paths = @(@{ Path = "$win\Minidump" }, @{ Path = $win; Filter = @('MEMORY.DMP'); NoRecurse = $true }, @{ Path = "$win\LiveKernelReports"; Filter = @('*.dmp') }) },
+            @{ Id = 'thumbnails'; Group = 'Windows'; Name = 'Thumbnail cache'; Default = $false
+               Description = 'Picture and video previews in File Explorer. Explorer rebuilds them, slowly at first.'
+               Paths = @(@{ Path = "$la\Microsoft\Windows\Explorer"; Filter = @('thumbcache_*.db'); NoRecurse = $true }) },
+            @{ Id = 'recycle-bin'; Group = 'Windows'; Name = 'Recycle Bin'; Default = $false; RecycleBin = $true
+               Description = 'Files you deleted. Emptying it removes them for good.'
+               Paths = @() },
+            @{ Id = 'browser-cache'; Group = 'Browsers and apps'; Name = 'Browser caches'; Default = $true
+               Description = 'Cached pages and images in Chrome, Edge, Brave, Opera and Firefox. Passwords, history, cookies and sign-ins are not touched. Close the browser first to clean more.'
+               Paths = $browserPaths },
+            @{ Id = 'app-cache'; Group = 'Browsers and apps'; Name = 'App caches'; Default = $true
+               Description = 'Cached files from Discord, Teams, Spotify and the Steam store pages. Sign-ins and settings are not touched.'
+               Paths = $appPaths },
+            @{ Id = 'shader-cache'; Group = 'Games'; Name = 'Shader caches'; Default = $false
+               Description = 'DirectX, NVIDIA and AMD shader caches. Clean these after a driver update or if a game glitches; games stutter briefly while they rebuild them.'
+               Paths = @(@{ Path = "$la\D3DSCache" }, @{ Path = "$la\NVIDIA\DXCache" }, @{ Path = "$la\NVIDIA\GLCache" }, @{ Path = "$la\AMD\DxCache" }, @{ Path = "$la\AMD\DxcCache" }, @{ Path = "$la\AMD\GLCache" }) }
+        )
+    }
+
+    function Get-WwtCleanFiles {
+        # Files under one target path that match its filter and age. Never follows links or junctions.
+        param([hashtable]$Spec)
+        $root = $Spec.Path
+        if (-not $root -or $root.Length -lt 4 -or -not [IO.Directory]::Exists($root)) { return }
+        $cutoff = [DateTime]::Now.AddHours(-[double]$Spec.MinAgeHours)
+        $filters = @($Spec.Filter); if (-not $Spec.Filter) { $filters = @('*') }
+        $stack = New-Object System.Collections.Stack
+        $stack.Push((New-Object IO.DirectoryInfo $root))
+        while ($stack.Count) {
+            $dir = $stack.Pop()
+            foreach ($f in $filters) {
+                try { $files = $dir.GetFiles($f) } catch { $files = @() }
+                foreach ($file in $files) {
+                    if (($file.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $file.LastWriteTime -gt $cutoff) { continue }
+                    $file
+                }
+            }
+            if ($Spec.NoRecurse) { continue }
+            try { $subs = $dir.GetDirectories() } catch { $subs = @() }
+            foreach ($s in $subs) { if (-not ($s.Attributes -band [IO.FileAttributes]::ReparsePoint)) { $stack.Push($s) } }
+        }
+    }
+
+    function Get-WwtRecycleBinSize {
+        $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        $bytes = 0.0; $count = 0
+        foreach ($d in [IO.DriveInfo]::GetDrives()) {
+            if ($d.DriveType -ne 'Fixed' -or -not $d.IsReady) { continue }
+            foreach ($f in @(Get-WwtCleanFiles @{ Path = (Join-Path $d.RootDirectory.FullName "`$Recycle.Bin\$sid") })) {
+                if ($f.Name -like '$I*') { continue }
+                $bytes += $f.Length; $count++
+            }
+        }
+        return @{ Bytes = $bytes; Files = $count }
+    }
+
+    function Measure-WwtCleanTarget {
+        param([hashtable]$Target)
+        if ($Target.RecycleBin) { return (Get-WwtRecycleBinSize) }
+        $bytes = 0.0; $count = 0
+        foreach ($p in $Target.Paths) { foreach ($f in @(Get-WwtCleanFiles $p)) { $bytes += $f.Length; $count++ } }
+        return @{ Bytes = $bytes; Files = $count }
+    }
+
+    function Clear-WwtCleanTarget {
+        param([hashtable]$Target)
+        if ($Target.RecycleBin) {
+            $before = Get-WwtRecycleBinSize
+            try { Clear-RecycleBin -Force -ErrorAction Stop } catch { }
+            $after = Get-WwtRecycleBinSize
+            return @{ Bytes = [math]::Max(0, $before.Bytes - $after.Bytes); Files = [math]::Max(0, $before.Files - $after.Files); Skipped = $after.Files }
+        }
+        $bytes = 0.0; $count = 0; $skipped = 0
+        foreach ($p in $Target.Paths) {
+            foreach ($f in @(Get-WwtCleanFiles $p)) {
+                try {
+                    $len = $f.Length
+                    if ($f.IsReadOnly) { $f.IsReadOnly = $false }
+                    $f.Delete()
+                    $bytes += $len; $count++
+                } catch { $skipped++ }
+            }
+            # Remove folders the cleaning left empty (never the target folder itself).
+            if (-not $p.NoRecurse -and [IO.Directory]::Exists($p.Path)) {
+                $dirs = New-Object System.Collections.ArrayList
+                $stack = New-Object System.Collections.Stack
+                $stack.Push((New-Object IO.DirectoryInfo $p.Path))
+                while ($stack.Count) {
+                    $dir = $stack.Pop()
+                    try { $subs = $dir.GetDirectories() } catch { $subs = @() }
+                    foreach ($s in $subs) { if (-not ($s.Attributes -band [IO.FileAttributes]::ReparsePoint)) { [void]$dirs.Add($s); $stack.Push($s) } }
+                }
+                # Deepest first, so a folder that only held empty folders goes too.
+                foreach ($d in @($dirs | Sort-Object { $_.FullName.Length } -Descending)) {
+                    try { if (-not $d.EnumerateFileSystemInfos().GetEnumerator().MoveNext()) { $d.Delete() } } catch { }
+                }
+            }
+        }
+        return @{ Bytes = $bytes; Files = $count; Skipped = $skipped }
+    }
+
+    # ------------------------------------------------------------ diagnostics
+    function New-WwtCheck {
+        param([string]$Group, [string]$Name, [string]$State, [string]$Detail, [string]$Fix = '')
+        return @{ Group = $Group; Name = $Name; State = $State; Detail = $Detail; Fix = $Fix }
+    }
+
+    function Get-WwtDiagnostics {
+        # Read-only health checks. State is ok, warn, bad or info. Each check stands alone, so one failure
+        # (for example a missing cmdlet on Windows Server) doesn't stop the rest.
+        $out = New-Object System.Collections.ArrayList
+        function Add-Check { param($c) [void]$out.Add($c) }
+        $os = $null
+        try { $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop } catch { }
+
+        # System
+        try {
+            $cv = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
+            $name = $os.Caption -replace '^Microsoft ', ''
+            Add-Check (New-WwtCheck 'System' 'Windows version' 'info' "$name $($cv.DisplayVersion) (build $($cv.CurrentBuild).$($cv.UBR))")
+        } catch { }
+        try {
+            $lic = @(Get-CimInstance SoftwareLicensingProduct -Filter "PartialProductKey IS NOT NULL AND ApplicationID='55c92734-d682-4d71-983e-d6ec3f16059f'" -ErrorAction Stop)
+            if (@($lic | Where-Object { $_.LicenseStatus -eq 1 }).Count) { Add-Check (New-WwtCheck 'System' 'Activation' 'ok' 'Windows is activated.') }
+            else { Add-Check (New-WwtCheck 'System' 'Activation' 'warn' 'Windows is not activated.' 'Open Settings > System > Activation.') }
+        } catch { }
+        if ($os) {
+            $up = (Get-Date) - $os.LastBootUpTime
+            $txt = "Running for $([int]$up.TotalDays) days, $($up.Hours) h since the last restart."
+            if ($up.TotalDays -ge 7) { Add-Check (New-WwtCheck 'System' 'Uptime' 'warn' $txt 'Restart now and then: it finishes updates and clears slowdowns that build up. Fast Startup does not count as a restart.') }
+            else { Add-Check (New-WwtCheck 'System' 'Uptime' 'ok' $txt) }
+        }
+        $pending = @()
+        if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') { $pending += 'Windows components' }
+        if (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') { $pending += 'Windows Update' }
+        if ($pending) { Add-Check (New-WwtCheck 'System' 'Restart needed' 'warn' "A restart is waiting to finish: $($pending -join ', ')." 'Restart your PC.') }
+        else { Add-Check (New-WwtCheck 'System' 'Restart needed' 'ok' 'No restart is waiting.') }
+        try {
+            $last = Get-HotFix -ErrorAction Stop | Where-Object { $_.InstalledOn } | Sort-Object InstalledOn -Descending | Select-Object -First 1
+            if ($last) {
+                $days = [int]((Get-Date) - $last.InstalledOn).TotalDays
+                $txt = "Last update installed $days days ago ($($last.HotFixID))."
+                if ($days -gt 60) { Add-Check (New-WwtCheck 'System' 'Windows Update' 'warn' $txt 'Open Settings > Windows Update and check for updates.') }
+                else { Add-Check (New-WwtCheck 'System' 'Windows Update' 'ok' $txt) }
+            }
+        } catch { }
+
+        # Storage
+        foreach ($d in [IO.DriveInfo]::GetDrives()) {
+            if ($d.DriveType -ne 'Fixed' -or -not $d.IsReady -or $d.TotalSize -le 0) { continue }
+            $pct = [math]::Round(100 * $d.AvailableFreeSpace / $d.TotalSize)
+            $txt = "{0:N1} GB free of {1:N0} GB ({2}%)." -f ($d.AvailableFreeSpace / 1GB), ($d.TotalSize / 1GB), $pct
+            $label = "Free space on $($d.Name.TrimEnd('\'))"
+            if ($pct -lt 10) { Add-Check (New-WwtCheck 'Storage' $label 'bad' $txt 'Run the cleaner, or move big files off this drive. Windows slows down when a drive is nearly full.') }
+            elseif ($pct -lt 20) { Add-Check (New-WwtCheck 'Storage' $label 'warn' $txt 'Run the cleaner to free some space.') }
+            else { Add-Check (New-WwtCheck 'Storage' $label 'ok' $txt) }
+        }
+        try {
+            foreach ($disk in @(Get-PhysicalDisk -ErrorAction Stop)) {
+                $label = "Drive health: $($disk.FriendlyName)"
+                $rel = $null
+                try { $rel = $disk | Get-StorageReliabilityCounter -ErrorAction Stop } catch { }
+                $bits = @("$($disk.MediaType) $($disk.BusType)".Trim())
+                if ($rel -and $rel.Wear -ne $null -and $rel.Wear -gt 0) { $bits += "$($rel.Wear)% worn" }
+                if ($rel -and $rel.Temperature) { $bits += "$($rel.Temperature) C" }
+                $txt = "$($disk.HealthStatus). $($bits -join ', ')".Trim(' ', ',')
+                if ("$($disk.HealthStatus)" -ne 'Healthy') { Add-Check (New-WwtCheck 'Storage' $label 'bad' $txt 'Back up your files now. Windows reports this drive may be failing.') }
+                elseif ($rel -and $rel.Wear -ge 80) { Add-Check (New-WwtCheck 'Storage' $label 'warn' $txt 'This SSD is near the end of its rated life. Keep backups.') }
+                elseif ($rel -and $rel.Temperature -ge 70) { Add-Check (New-WwtCheck 'Storage' $label 'warn' $txt 'The drive runs hot. Check its cooling.') }
+                else { Add-Check (New-WwtCheck 'Storage' $label 'ok' $txt) }
+            }
+        } catch { }
+
+        # Hardware
+        if ($os) {
+            $total = $os.TotalVisibleMemorySize * 1KB; $free = $os.FreePhysicalMemory * 1KB
+            $pct = [math]::Round(100 * ($total - $free) / $total)
+            $txt = "{0:N1} GB installed, {1}% in use." -f ($total / 1GB), $pct
+            if ($pct -ge 90) { Add-Check (New-WwtCheck 'Hardware' 'Memory' 'warn' $txt 'Close apps you are not using, or check Startup apps.') }
+            else { Add-Check (New-WwtCheck 'Hardware' 'Memory' 'ok' $txt) }
+        }
+        try {
+            $bad = @(Get-CimInstance Win32_PnPEntity -Filter 'ConfigManagerErrorCode <> 0' -ErrorAction Stop | Where-Object { $_.ConfigManagerErrorCode -ne 22 -and $_.Present -ne $false })
+            if ($bad.Count) {
+                $names = ($bad | Select-Object -First 4 | ForEach-Object { if ($_.Name) { $_.Name } else { $_.DeviceID } }) -join '; '
+                Add-Check (New-WwtCheck 'Hardware' 'Devices and drivers' 'warn' "$($bad.Count) device(s) have a problem: $names." 'Open Device Manager, or install the driver from your PC or part maker.')
+            } else { Add-Check (New-WwtCheck 'Hardware' 'Devices and drivers' 'ok' 'Every device has a working driver.') }
+        } catch { }
+        try {
+            $bat = @(Get-CimInstance Win32_Battery -ErrorAction Stop)
+            if ($bat.Count) {
+                $design = @(Get-CimInstance -Namespace root\wmi -ClassName BatteryStaticData -ErrorAction Stop)[0].DesignedCapacity
+                $full = @(Get-CimInstance -Namespace root\wmi -ClassName BatteryFullChargedCapacity -ErrorAction Stop)[0].FullChargedCapacity
+                if ($design -gt 0 -and $full -gt 0) {
+                    $h = [math]::Min(100, [math]::Round(100 * $full / $design))
+                    $txt = "Holds $h% of its original charge ($full of $design mWh)."
+                    if ($h -lt 60) { Add-Check (New-WwtCheck 'Hardware' 'Battery' 'bad' $txt 'The battery is worn. A replacement brings back the runtime.') }
+                    elseif ($h -lt 80) { Add-Check (New-WwtCheck 'Hardware' 'Battery' 'warn' $txt 'The battery has worn some. Create a battery report for details.') }
+                    else { Add-Check (New-WwtCheck 'Hardware' 'Battery' 'ok' $txt) }
+                }
+            }
+        } catch { }
+
+        # Stability
+        $since = (Get-Date).AddDays(-30)
+        try {
+            $bsod = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-WER-SystemErrorReporting'; Id = 1001; StartTime = $since } -ErrorAction Stop)
+        } catch { $bsod = @() }
+        try { $power = @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41; StartTime = $since } -ErrorAction Stop) } catch { $power = @() }
+        if ($bsod.Count) { Add-Check (New-WwtCheck 'Stability' 'Blue screens' 'bad' "$($bsod.Count) blue screen(s) in the last 30 days, the latest on $($bsod[0].TimeCreated.ToString('d MMM'))." 'Update your graphics, chipset and storage drivers, then run the memory test and Check system files.') }
+        else { Add-Check (New-WwtCheck 'Stability' 'Blue screens' 'ok' 'None in the last 30 days.') }
+        if ($power.Count) { Add-Check (New-WwtCheck 'Stability' 'Unexpected shutdowns' 'warn' "$($power.Count) time(s) in the last 30 days the PC turned off without shutting down (power loss, a hard reset or a freeze)." 'If you did not hold the power button, check the power supply and temperatures.') }
+        else { Add-Check (New-WwtCheck 'Stability' 'Unexpected shutdowns' 'ok' 'None in the last 30 days.') }
+        try {
+            $crashes = @(Get-WinEvent -FilterHashtable @{ LogName = 'Application'; ProviderName = 'Application Error'; Id = 1000; StartTime = (Get-Date).AddDays(-7) } -ErrorAction Stop)
+            $byApp = $crashes | Group-Object { $_.Properties[0].Value } | Sort-Object Count -Descending | Select-Object -First 3
+            $top = ($byApp | ForEach-Object { "$($_.Name) ($($_.Count))" }) -join ', '
+            if ($crashes.Count -ge 5) { Add-Check (New-WwtCheck 'Stability' 'App crashes' 'warn' "$($crashes.Count) in the last 7 days. Most: $top." 'Update or reinstall the apps that crash most.') }
+            elseif ($crashes.Count) { Add-Check (New-WwtCheck 'Stability' 'App crashes' 'ok' "$($crashes.Count) in the last 7 days: $top.") }
+            else { Add-Check (New-WwtCheck 'Stability' 'App crashes' 'ok' 'None in the last 7 days.') }
+        } catch { Add-Check (New-WwtCheck 'Stability' 'App crashes' 'ok' 'None in the last 7 days.') }
+
+        # Security
+        $avDone = $false
+        try {
+            $av = @(Get-CimInstance -Namespace root\SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop)
+            if ($av.Count) {
+                $on = @($av | Where-Object { ($_.productState -band 0x1000) -ne 0 })
+                $stale = @($on | Where-Object { ($_.productState -band 0x10) -ne 0 })
+                if (-not $on.Count) { Add-Check (New-WwtCheck 'Security' 'Antivirus' 'bad' "Installed but turned off: $(($av | ForEach-Object displayName) -join ', ')." 'Turn real-time protection back on in Windows Security.') }
+                elseif ($stale.Count) { Add-Check (New-WwtCheck 'Security' 'Antivirus' 'warn' "$($stale[0].displayName) is on but out of date." 'Update its virus definitions.') }
+                else { Add-Check (New-WwtCheck 'Security' 'Antivirus' 'ok' "$(($on | ForEach-Object displayName) -join ', ') is on and up to date.") }
+                $avDone = $true
+            }
+        } catch { }
+        if (-not $avDone) {
+            try {
+                $mp = Get-MpComputerStatus -ErrorAction Stop
+                if (-not $mp.RealTimeProtectionEnabled) { Add-Check (New-WwtCheck 'Security' 'Antivirus' 'bad' 'Microsoft Defender real-time protection is off.' 'Turn it back on in Windows Security.') }
+                elseif ($mp.AntivirusSignatureAge -gt 7) { Add-Check (New-WwtCheck 'Security' 'Antivirus' 'warn' "Microsoft Defender definitions are $($mp.AntivirusSignatureAge) days old." 'Check for updates in Windows Security.') }
+                else { Add-Check (New-WwtCheck 'Security' 'Antivirus' 'ok' 'Microsoft Defender is on and up to date.') }
+            } catch { }
+        }
+        try {
+            $off = @(Get-NetFirewallProfile -ErrorAction Stop | Where-Object { -not $_.Enabled } | ForEach-Object { $_.Name })
+            if ($off.Count) { Add-Check (New-WwtCheck 'Security' 'Firewall' 'warn' "Off for: $($off -join ', ')." 'Turn it on in Windows Security > Firewall, unless another firewall app handles it.') }
+            else { Add-Check (New-WwtCheck 'Security' 'Firewall' 'ok' 'On for every network type.') }
+        } catch { }
+        try {
+            $lua = (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System' -Name EnableLUA -ErrorAction Stop).EnableLUA
+            if ($lua -eq 0) { Add-Check (New-WwtCheck 'Security' 'User Account Control' 'bad' 'UAC is turned off, so every app runs with full rights.' 'Turn it back on in Control Panel > User Accounts.') }
+            else { Add-Check (New-WwtCheck 'Security' 'User Account Control' 'ok' 'On.') }
+        } catch { }
+        try {
+            if (Confirm-SecureBootUEFI -ErrorAction Stop) { Add-Check (New-WwtCheck 'Security' 'Secure Boot' 'ok' 'On.') }
+            else { Add-Check (New-WwtCheck 'Security' 'Secure Boot' 'info' 'Off. Some games with anti-cheat (for example VALORANT on Windows 11) need it on.' 'Turn it on in your BIOS/UEFI settings if a game asks for it.') }
+        } catch { Add-Check (New-WwtCheck 'Security' 'Secure Boot' 'info' 'Not supported (the PC starts in legacy BIOS mode).') }
+        try {
+            $tpm = Get-Tpm -ErrorAction Stop
+            if ($tpm.TpmPresent -and $tpm.TpmReady) { Add-Check (New-WwtCheck 'Security' 'TPM' 'ok' 'Present and ready.') }
+            elseif ($tpm.TpmPresent) { Add-Check (New-WwtCheck 'Security' 'TPM' 'info' 'Present but not ready.') }
+            else { Add-Check (New-WwtCheck 'Security' 'TPM' 'info' 'Not found, or turned off in the BIOS/UEFI.') }
+        } catch { }
+        try {
+            $rp = @(Get-ComputerRestorePoint -ErrorAction Stop) | Sort-Object SequenceNumber -Descending | Select-Object -First 1
+            if ($rp) {
+                $when = [Management.ManagementDateTimeConverter]::ToDateTime($rp.CreationTime)
+                Add-Check (New-WwtCheck 'Security' 'Restore points' 'ok' "Latest: $($when.ToString('d MMM yyyy')), $($rp.Description).")
+            } else { Add-Check (New-WwtCheck 'Security' 'Restore points' 'warn' 'No restore points yet.' 'Use Create restore point in the sidebar before big changes.') }
+        } catch { }
+
+        # Network
+        try {
+            $ping = New-Object System.Net.NetworkInformation.Ping
+            $times = @()
+            foreach ($i in 1..3) { $r = $ping.Send('1.1.1.1', 1500); if ($r.Status -eq 'Success') { $times += $r.RoundtripTime } }
+            if (-not $times.Count) { Add-Check (New-WwtCheck 'Network' 'Internet' 'bad' 'No reply from the internet.' 'Check your cable or Wi-Fi, then restart the router.') }
+            else {
+                $avg = [int](($times | Measure-Object -Average).Average)
+                $lost = 3 - $times.Count
+                $txt = "Connected. $avg ms to Cloudflare DNS (1.1.1.1)"
+                if ($lost) { $txt += ", $lost of 3 replies lost" }
+                if ($lost -or $avg -gt 80) { Add-Check (New-WwtCheck 'Network' 'Internet' 'warn' "$txt." 'High or unstable ping: try a cable instead of Wi-Fi, or restart the router.') }
+                else { Add-Check (New-WwtCheck 'Network' 'Internet' 'ok' "$txt.") }
+            }
+        } catch { }
+        try {
+            [void][Net.Dns]::GetHostAddresses('www.microsoft.com')
+            Add-Check (New-WwtCheck 'Network' 'DNS' 'ok' 'Names resolve.')
+        } catch { Add-Check (New-WwtCheck 'Network' 'DNS' 'bad' 'Names do not resolve.' 'Restart the router, or set a public DNS server.') }
+
+        # Performance
+        try {
+            $plan = (powercfg /getactivescheme 2>$null | Out-String).Trim()
+            if ($plan -match '\(([^)]+)\)') { Add-Check (New-WwtCheck 'Performance' 'Power plan' 'info' $Matches[1]) }
+        } catch { }
+        try {
+            $on = @(Get-WwtStartupItems | Where-Object { $_.Enabled })
+            if ($on.Count -gt 15) { Add-Check (New-WwtCheck 'Performance' 'Startup apps' 'warn' "$($on.Count) apps start when you sign in." 'Turn off the ones you do not need on the Startup page.') }
+            else { Add-Check (New-WwtCheck 'Performance' 'Startup apps' 'ok' "$($on.Count) apps start when you sign in.") }
+        } catch { }
+        return $out.ToArray()
+    }
+
+    function Invoke-WwtRepairTool {
+        # Runs a Windows repair tool and copies its output to the log, without the progress lines.
+        param([string]$Tool)
+        $sys = [Environment]::SystemDirectory
+        switch ($Tool) {
+            'sfc' { $exe = Join-Path $sys 'sfc.exe'; $arg = '/scannow'; $title = 'System File Checker' }
+            'dism' { $exe = Join-Path $sys 'dism.exe'; $arg = '/Online /Cleanup-Image /RestoreHealth'; $title = 'DISM' }
+            'chkdsk' { $exe = Join-Path $sys 'chkdsk.exe'; $arg = "$($env:SystemDrive) /scan"; $title = 'Check Disk' }
+            default { throw "Unknown tool $Tool" }
+        }
+        Write-WwtLog "Running $title. This can take 10 to 30 minutes; you can keep using the PC."
+        $psi = New-Object System.Diagnostics.ProcessStartInfo $exe, $arg
+        $psi.UseShellExecute = $false; $psi.CreateNoWindow = $true
+        $psi.RedirectStandardOutput = $true; $psi.RedirectStandardError = $true
+        if ($Tool -eq 'sfc') { $psi.StandardOutputEncoding = [Text.Encoding]::Unicode }
+        $p = [Diagnostics.Process]::Start($psi)
+        $err = $p.StandardError.ReadToEndAsync()
+        $lastLine = ''
+        while (($line = $p.StandardOutput.ReadLine()) -ne $null) {
+            foreach ($part in ($line -replace "`0", '') -split "`r") {
+                $t = $part.Trim()
+                if (-not $t -or $t -match '\d+(\.\d+)?\s*%|^\[=*' -or $t -eq $lastLine) { continue }
+                Write-WwtLog "  $t"; $lastLine = $t
+            }
+        }
+        $p.WaitForExit()
+        if ($err.Result) { Write-WwtLog "  $($err.Result.Trim())" }
+        if ($p.ExitCode -eq 0) { Write-WwtLog "$title finished." 'OK' }
+        else { Write-WwtLog "$title finished with code $($p.ExitCode). See the lines above." 'WARN' }
+        return $p.ExitCode
+    }
 }
 
 . $script:WwtEngine
@@ -1553,6 +1937,8 @@ $script:WwtXaml = @'
           <RadioButton Name="NavApps" Style="{StaticResource Nav}" Tag="&#xE896;" Content="APPS"/>
           <RadioButton Name="NavBoost" Style="{StaticResource Nav}" Tag="&#xE7FC;" Content="GAME BOOST"/>
           <RadioButton Name="NavStartup" Style="{StaticResource Nav}" Tag="&#xE7E8;" Content="STARTUP"/>
+          <RadioButton Name="NavCleaner" Style="{StaticResource Nav}" Tag="&#xEA99;" Content="CLEANER"/>
+          <RadioButton Name="NavDiag" Style="{StaticResource Nav}" Tag="&#xE9D9;" Content="DIAGNOSTICS"/>
           <RadioButton Name="NavSettings" Style="{StaticResource Nav}" Tag="&#xE713;" Content="SETTINGS"/>
         </StackPanel>
       </DockPanel>
@@ -1705,7 +2091,7 @@ $script:WwtXaml = @'
                       <WrapPanel>
                         <Button Name="QuickRecommendedBtn" Content="Turn on recommended tweaks" Style="{StaticResource Primary}"/>
                         <Button Name="QuickBoostBtn" Content="Turn on Game Boost"/>
-                        <Button Name="QuickCleanBtn" Content="Clean temporary files"/>
+                        <Button Name="QuickCleanBtn" Content="Clean junk files"/>
                         <Button Name="QuickRestoreBtn" Content="Create restore point"/>
                       </WrapPanel>
                     </StackPanel>
@@ -1934,6 +2320,63 @@ $script:WwtXaml = @'
             </StackPanel>
           </ScrollViewer>
         </TabItem>
+
+        <!-- 7 Cleaner -->
+        <TabItem>
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,14,6">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button Name="CleanScanBtn" Content="Scan again" Margin="0,0,8,0"/>
+                  <Button Name="CleanRunBtn" Content="Clean selected" Style="{StaticResource Primary}" Margin="0"/>
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Name="CleanTotal" Text="--" FontSize="28" FontWeight="Bold" FontFamily="Cascadia Mono, Consolas"/>
+                  <TextBlock Name="CleanSummary" Style="{StaticResource Label}" FontSize="13" TextWrapping="Wrap" Text="Scanning shows how much space each item takes."/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0"><StackPanel Name="CleanPanel"/></ScrollViewer>
+          </DockPanel>
+        </TabItem>
+
+        <!-- 8 Diagnostics -->
+        <TabItem>
+          <DockPanel>
+            <Border DockPanel.Dock="Top" Style="{StaticResource Card}" Margin="0,0,14,6">
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                  <Button Name="DiagSaveBtn" Content="Save report" Margin="0,0,8,0" IsEnabled="False"/>
+                  <Button Name="DiagRunBtn" Content="Run checks" Style="{StaticResource Primary}" Margin="0"/>
+                </StackPanel>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock Name="DiagHeadline" Text="Not checked yet" FontSize="22" FontWeight="Bold" FontFamily="Cascadia Mono, Consolas"/>
+                  <TextBlock Name="DiagSummary" Style="{StaticResource Label}" FontSize="13" TextWrapping="Wrap" Text="Checks drives, drivers, crashes, updates, security and network. Nothing is changed."/>
+                </StackPanel>
+              </DockPanel>
+            </Border>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="0,0,14,0">
+              <StackPanel>
+                <StackPanel Name="DiagPanel"/>
+                <Border Style="{StaticResource Card}" Margin="0,16,0,14">
+                  <StackPanel>
+                    <TextBlock Text="Repair tools" Style="{StaticResource CardTitle}"/>
+                    <TextBlock Style="{StaticResource Label}" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,10"
+                               Text="Tools built into Windows. The first three run in the background and write their progress to the activity log; you can keep using the PC."/>
+                    <WrapPanel>
+                      <Button Name="ToolSfcBtn" Content="Check system files" ToolTip="sfc /scannow: finds and repairs damaged Windows files."/>
+                      <Button Name="ToolDismBtn" Content="Repair Windows image" ToolTip="DISM /RestoreHealth: repairs the store that system file checks repair from. Run it if Check system files can't fix something."/>
+                      <Button Name="ToolChkdskBtn" Content="Scan drive for errors" ToolTip="chkdsk /scan: checks the Windows drive's file system while you work."/>
+                      <Button Name="ToolMemBtn" Content="Memory test" ToolTip="Windows Memory Diagnostic: tests your RAM after a restart."/>
+                      <Button Name="ToolBatteryBtn" Content="Battery report" ToolTip="powercfg /batteryreport: battery wear and usage history."/>
+                      <Button Name="ToolReliabilityBtn" Content="Reliability history" ToolTip="Windows' timeline of crashes, failed updates and installs."/>
+                    </WrapPanel>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+        </TabItem>
       </TabControl>
 
       <Border Grid.Row="4" Background="#FFFFFF" BorderBrush="#E2E2DE" BorderThickness="0,1,0,0">
@@ -1999,7 +2442,9 @@ $script:PageInfo = @(
     @{ Nav = 'NavApps'; Title = 'Install apps'; Sub = 'Install, update or remove common apps with winget, using the official packages.' },
     @{ Nav = 'NavBoost'; Title = 'Game Boost'; Sub = 'An automatic game mode that learns what slows your games down.' },
     @{ Nav = 'NavStartup'; Title = 'Startup apps'; Sub = 'Programs that start when you sign in. Disabling uses the same switch as Task Manager.' },
-    @{ Nav = 'NavSettings'; Title = 'Settings'; Sub = 'Updates, your data, and about.' }
+    @{ Nav = 'NavSettings'; Title = 'Settings'; Sub = 'Updates, your data, and about.' },
+    @{ Nav = 'NavCleaner'; Title = 'Cleaner'; Sub = 'Free up space: temporary files, caches, crash dumps and more. Tick what to clean.' },
+    @{ Nav = 'NavDiag'; Title = 'Diagnostics'; Sub = 'A health check of your PC, with what to do about anything it finds.' }
 )
 
 function New-WwtPill {
@@ -2320,6 +2765,28 @@ $script:UpdateDownloadWork = {
     } catch { @{ Error = $_.Exception.Message } }
 }
 
+$script:CleanWork = {
+    $targets = Get-WwtCleanTargets
+    if ($WwtArgs.Mode -eq 'Scan') {
+        foreach ($t in $targets) { $m = Measure-WwtCleanTarget $t; @{ Id = $t.Id; Bytes = $m.Bytes; Files = $m.Files } }
+        return
+    }
+    $total = 0.0
+    foreach ($t in @($targets | Where-Object { $WwtArgs.Ids -contains $_.Id })) {
+        $r = Clear-WwtCleanTarget $t
+        $total += $r.Bytes
+        $note = ''; if ($r.Skipped) { $note = ", $($r.Skipped) in use and skipped" }
+        Write-WwtLog ("Cleaned {0}: {1:N1} MB, {2} files{3}." -f $t.Name, ($r.Bytes / 1MB), $r.Files, $note) 'OK'
+        @{ Id = $t.Id; Bytes = $r.Bytes; Files = $r.Files }
+    }
+    Write-WwtLog ("Freed {0:N1} MB in total." -f ($total / 1MB)) 'OK'
+}
+$script:DiagWork = {
+    Write-WwtLog 'Running diagnostics.'
+    Get-WwtDiagnostics
+}
+$script:ToolWork = { [void](Invoke-WwtRepairTool $WwtArgs.Tool) }
+
 function Test-WwtNewerVersion {
     param([string]$Tag)
     try { return ([version]($Tag.TrimStart('v', 'V')) -gt [version]$script:WwtVersion) } catch { return $false }
@@ -2425,7 +2892,8 @@ function Show-WwtGui {
     $script:Background = New-Object System.Collections.ArrayList
     $script:ActionButtons = @('RestorePointBtn', 'UndoAllBtn', 'ApplyRecommendedBtn', 'QuickRecommendedBtn', 'RefreshAppxBtn', 'RemoveBloatBtn',
         'ReinstallBloatBtn', 'CheckInstalledBtn', 'InstallAppsBtn', 'UninstallAppsBtn', 'UpgradeAllBtn', 'RefreshStartupBtn',
-        'DisableStartupBtn', 'EnableStartupBtn', 'QuickCleanBtn', 'QuickRestoreBtn') | ForEach-Object { $ui[$_] }
+        'DisableStartupBtn', 'EnableStartupBtn', 'QuickCleanBtn', 'QuickRestoreBtn',
+        'CleanScanBtn', 'CleanRunBtn', 'DiagRunBtn', 'ToolSfcBtn', 'ToolDismBtn', 'ToolChkdskBtn') | ForEach-Object { $ui[$_] }
 
     # ------------------------------------------------------------ navigation
     function script:Set-WwtPage {
@@ -2435,6 +2903,11 @@ function Show-WwtGui {
         $script:ui.PageTitle.Text = $info.Title
         $script:ui.PageSub.Text = $info.Sub
         if (-not $script:ui[$info.Nav].IsChecked) { $script:ui[$info.Nav].IsChecked = $true }
+        # The cleaner and diagnostics pages scan the first time you open them.
+        if (-not $env:WWT_SCREENSHOT -and -not $script:Job) {
+            if ($Index -eq 7 -and -not $script:CleanScanned) { Start-WwtCleanScan }
+            elseif ($Index -eq 8 -and -not @($script:DiagResults).Count) { Start-WwtDiagnostics }
+        }
     }
     for ($i = 0; $i -lt $script:PageInfo.Count; $i++) {
         $nav = $ui[$script:PageInfo[$i].Nav]
@@ -2670,9 +3143,153 @@ function Show-WwtGui {
     $ui.QuickRecommendedBtn.Add_Click({ Set-WwtPage 1; Invoke-WwtApplyRecommended })
     $ui.QuickBoostBtn.Add_Click({ if ($script:Boost) { Stop-WwtBoost } else { Start-WwtBoost } })
     $ui.QuickRestoreBtn.Add_Click({ Start-WwtJob -Title 'Creating restore point' -Work $script:TweakWork -Arguments @{ Mode = 'RestorePoint' } -OnDone { } })
-    $ui.QuickCleanBtn.Add_Click({
-        $t = @($script:AllTweaks | Where-Object { $_.id -eq 'delete-temp-files' })
-        Start-WwtJob -Title 'Cleaning temporary files' -Work $script:TweakWork -Arguments @{ Mode = 'Apply'; Tweaks = $t } -OnDone { Update-WwtDrives }
+    $ui.QuickCleanBtn.Add_Click({ Set-WwtPage 7 })
+
+    # ------------------------------------------------------------ cleaner page
+    $script:CleanRows = @{}
+    $script:CleanSizes = @{}
+    $script:CleanScanned = $false
+    $group = ''
+    foreach ($t in Get-WwtCleanTargets) {
+        if ($t.Group -ne $group) { $group = $t.Group; [void]$ui.CleanPanel.Children.Add((New-WwtHeader $group)) }
+        $pills = @(); if ($t.Default) { $pills += New-WwtPill 'Recommended' '#111111' '#FEFEFE' }
+        $row = New-WwtRow $t.Name $t.Description $pills
+        $row.Check.IsChecked = [bool]$t.Default
+        $row.Check.Add_Click({ Update-WwtCleanTotal })
+        [void]$ui.CleanPanel.Children.Add($row.Border)
+        $script:CleanRows[$t.Id] = $row
+    }
+
+    function script:Update-WwtCleanTotal {
+        if (-not $script:CleanScanned) { return }
+        $sel = 0.0; $all = 0.0; $n = 0
+        foreach ($id in $script:CleanRows.Keys) {
+            $s = $script:CleanSizes[$id]; if (-not $s) { continue }
+            $all += $s.Bytes
+            if ($script:CleanRows[$id].Check.IsChecked) { $sel += $s.Bytes; $n++ }
+        }
+        $script:ui.CleanTotal.Text = Format-WwtBytes $sel
+        $script:ui.CleanSummary.Text = "Selected to clean, from $n of $($script:CleanRows.Count) items. $(Format-WwtBytes $all) found in total."
+    }
+
+    function script:Show-WwtCleanScan {
+        param($Results)
+        $script:CleanSizes = @{}
+        foreach ($r in @($Results)) { if ($r -and $r.Id) { $script:CleanSizes[$r.Id] = $r } }
+        foreach ($id in $script:CleanRows.Keys) {
+            $s = $script:CleanSizes[$id]
+            if ($s -and $s.Bytes -gt 0) { $script:CleanRows[$id].Status.Text = "$(Format-WwtBytes $s.Bytes), $($s.Files) files" }
+            else { $script:CleanRows[$id].Status.Text = 'Nothing to clean' }
+        }
+        $script:CleanScanned = $true
+        Update-WwtCleanTotal
+    }
+
+    function script:Start-WwtCleanScan {
+        $script:ui.CleanSummary.Text = 'Scanning...'
+        Start-WwtJob -Title 'Scanning for junk files' -Work $script:CleanWork -Arguments @{ Mode = 'Scan' } -OnDone { param($r) Show-WwtCleanScan $r }
+    }
+
+    $ui.CleanScanBtn.Add_Click({ Start-WwtCleanScan })
+    $ui.CleanRunBtn.Add_Click({
+        $ids = @($script:CleanRows.Keys | Where-Object { $script:CleanRows[$_].Check.IsChecked })
+        if (-not $ids.Count) { [void][System.Windows.MessageBox]::Show('Tick at least one item to clean.', 'WhyWeTweakin'); return }
+        $msg = "Delete the files in the $($ids.Count) selected item(s)?`n`nDeleted files can't be brought back (unlike tweaks, cleaning has no undo). Files that are in use are skipped."
+        if ([System.Windows.MessageBox]::Show($msg, 'WhyWeTweakin', 'YesNo', 'Question') -ne 'Yes') { return }
+        Start-WwtJob -Title 'Cleaning junk files' -Work $script:CleanWork -Arguments @{ Mode = 'Clean'; Ids = $ids } -OnDone {
+            param($r)
+            $freed = 0.0; foreach ($x in @($r)) { if ($x -and $x.Bytes) { $freed += $x.Bytes } }
+            Update-WwtDrives
+            Start-WwtCleanScan
+            $script:ui.CleanSummary.Text = "Freed $(Format-WwtBytes $freed). Scanning again..."
+        }
+    })
+
+    # ------------------------------------------------------------ diagnostics page
+    $script:DiagResults = @()
+    $script:DiagStates = @{
+        ok = @{ Text = 'OK'; Bg = '#DCF3E3'; Fg = '#15803D' }; warn = @{ Text = 'Check'; Bg = '#FBEFD3'; Fg = '#A16207' }
+        bad = @{ Text = 'Problem'; Bg = '#FBE1DE'; Fg = '#B42318' }; info = @{ Text = 'Info'; Bg = '#EDEDEA'; Fg = '#3A3A37' }
+    }
+    function script:Show-WwtDiagResults {
+        param($Results)
+        $list = @(@($Results) | Where-Object { $_ -and $_.Name })
+        $script:DiagResults = $list
+        $p = $script:ui.DiagPanel
+        $p.Children.Clear()
+        $group = ''
+        foreach ($c in $list) {
+            if ($c.Group -ne $group) { $group = $c.Group; [void]$p.Children.Add((New-WwtHeader $group)) }
+            $st = $script:DiagStates[$c.State]; if (-not $st) { $st = $script:DiagStates.info }
+            $grid = New-Object System.Windows.Controls.Grid
+            $c1 = New-Object System.Windows.Controls.ColumnDefinition; $c1.Width = New-Object System.Windows.GridLength 84
+            $grid.ColumnDefinitions.Add($c1); $grid.ColumnDefinitions.Add((New-Object System.Windows.Controls.ColumnDefinition))
+            $pill = New-WwtPill $st.Text $st.Bg $st.Fg
+            $pill.Margin = New-Object System.Windows.Thickness 0, 1, 0, 0
+            $pill.VerticalAlignment = 'Top'; $pill.HorizontalAlignment = 'Left'
+            [void]$grid.Children.Add($pill)
+            $stack = New-Object System.Windows.Controls.StackPanel
+            [System.Windows.Controls.Grid]::SetColumn($stack, 1)
+            [void]$stack.Children.Add((New-WwtText $c.Name '#111111' 13.5 'SemiBold'))
+            $d = New-WwtText $c.Detail '#3A3A37' 12.5; $d.Margin = New-Object System.Windows.Thickness 0, 2, 0, 0
+            [void]$stack.Children.Add($d)
+            if ($c.Fix -and $c.State -ne 'ok') {
+                $f = New-WwtText $c.Fix '#6B6B66' 12.5; $f.Margin = New-Object System.Windows.Thickness 0, 3, 0, 0; $f.FontStyle = 'Italic'
+                [void]$stack.Children.Add($f)
+            }
+            [void]$grid.Children.Add($stack)
+            $border = New-Object System.Windows.Controls.Border
+            $border.Style = $script:ui.Window.FindResource('Row')
+            $border.Child = $grid
+            [void]$p.Children.Add($border)
+        }
+        $bad = @($list | Where-Object { $_.State -eq 'bad' }).Count
+        $warn = @($list | Where-Object { $_.State -eq 'warn' }).Count
+        $ok = @($list | Where-Object { $_.State -eq 'ok' }).Count
+        if ($bad) { $script:ui.DiagHeadline.Text = "$bad problem(s) found" }
+        elseif ($warn) { $script:ui.DiagHeadline.Text = "$warn thing(s) to check" }
+        else { $script:ui.DiagHeadline.Text = 'All good' }
+        $script:ui.DiagSummary.Text = "Checked at $(Get-Date -Format 'HH:mm'). $($list.Count) checks: $ok OK, $warn to check, $bad problem(s)."
+        $script:ui.DiagSaveBtn.IsEnabled = $list.Count -gt 0
+    }
+    function script:Start-WwtDiagnostics {
+        $script:ui.DiagSummary.Text = 'Checking... this takes a few seconds.'
+        Start-WwtJob -Title 'Running diagnostics' -Work $script:DiagWork -Arguments @{} -OnDone { param($r) Show-WwtDiagResults $r }
+    }
+    $ui.DiagRunBtn.Add_Click({ Start-WwtDiagnostics })
+    $ui.DiagSaveBtn.Add_Click({
+        $lines = @("WhyWeTweakin $script:WwtVersion diagnostics, $(Get-Date -Format 'yyyy-MM-dd HH:mm')", "Computer: $env:COMPUTERNAME", '')
+        $group = ''
+        foreach ($c in $script:DiagResults) {
+            if ($c.Group -ne $group) { $group = $c.Group; $lines += ''; $lines += "== $group ==" }
+            $lines += ('[{0,-7}] {1}: {2}' -f $script:DiagStates[$c.State].Text, $c.Name, $c.Detail)
+            if ($c.Fix -and $c.State -ne 'ok') { $lines += "          What to do: $($c.Fix)" }
+        }
+        $file = Join-Path (Get-WwtDataDir) "diagnostics-$(Get-Date -Format 'yyyyMMdd-HHmm').txt"
+        [IO.File]::WriteAllLines($file, [string[]]$lines)
+        Write-WwtLog "Saved the diagnostics report to $file" 'OK'
+        Start-Process notepad.exe -ArgumentList "`"$file`""
+    })
+    foreach ($pair in @(@('ToolSfcBtn', 'sfc', 'Checking system files'), @('ToolDismBtn', 'dism', 'Repairing the Windows image'), @('ToolChkdskBtn', 'chkdsk', 'Scanning the drive for errors'))) {
+        $btn = $ui[$pair[0]]
+        $btn.Tag = $pair
+        $btn.Add_Click({
+            param($s, $e)
+            $info = $s.Tag
+            $msg = "$($info[2]) usually takes 10 to 30 minutes and runs in the background. Its progress shows in the activity log.`n`nStart now?"
+            if ([System.Windows.MessageBox]::Show($msg, 'WhyWeTweakin', 'YesNo', 'Question') -ne 'Yes') { return }
+            Set-WwtLogVisible $true
+            Start-WwtJob -Title $info[2] -Work $script:ToolWork -Arguments @{ Tool = $info[1] } -OnDone { }
+        })
+    }
+    $ui.ToolMemBtn.Add_Click({ Start-Process (Join-Path ([Environment]::SystemDirectory) 'mdsched.exe') })
+    $ui.ToolReliabilityBtn.Add_Click({ Start-Process (Join-Path ([Environment]::SystemDirectory) 'perfmon.exe') -ArgumentList '/rel' })
+    $ui.ToolBatteryBtn.Add_Click({
+        if (-not @(Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue).Count) { [void][System.Windows.MessageBox]::Show('This PC has no battery.', 'WhyWeTweakin'); return }
+        $file = Join-Path (Get-WwtDataDir) 'battery-report.html'
+        & powercfg.exe /batteryreport /output "$file" | Out-Null
+        if (Test-Path -LiteralPath $file) { Start-Process $file; Write-WwtLog "Saved the battery report to $file" 'OK' }
+        else { Write-WwtLog 'Windows could not create a battery report.' 'WARN' }
     })
 
     $statsTimer = New-Object System.Windows.Threading.DispatcherTimer
@@ -3264,6 +3881,9 @@ function Show-WwtGui {
         # CI only: render each page to a PNG instead of showing the window.
         Update-WwtTweakStatus; Update-WwtTweakCount; Update-WwtStartupList; Update-WwtDrives
         Show-WwtHardware (& $script:HardwareWork)
+        $WwtArgs = @{ Mode = 'Scan' }
+        Show-WwtCleanScan (& $script:CleanWork)
+        Show-WwtDiagResults (Get-WwtDiagnostics)
         $window.ShowActivated = $false
         $window.Show()
         Start-WwtStatsSampler

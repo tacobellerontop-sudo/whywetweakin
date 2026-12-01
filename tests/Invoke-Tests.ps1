@@ -253,6 +253,41 @@ if ($hp) {
     powercfg /delete $hp | Out-Null
 } else { Write-Host '  (skipped: could not create a test power plan)' }
 
+# -------------------------------------------------------------------- cleaner
+Write-Host 'Cleaner' -ForegroundColor Cyan
+$cr = Join-Path $env:TEMP ("wwt-clean-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$outside = "$cr-outside"
+New-Item -ItemType Directory -Path "$cr\sub\deeper", "$cr\fresh", $outside -Force | Out-Null
+'old' | Set-Content "$cr\old.tmp"; 'old' | Set-Content "$cr\sub\deeper\old2.tmp"; 'new' | Set-Content "$cr\fresh\new.tmp"
+'keep' | Set-Content "$outside\keep.txt"
+foreach ($f in "$cr\old.tmp", "$cr\sub\deeper\old2.tmp") { (Get-Item $f).LastWriteTime = (Get-Date).AddDays(-3) }
+cmd /c mklink /J "$cr\link" "$outside" | Out-Null
+$target = @{ Id = 'test'; Name = 'test'; Paths = @(@{ Path = $cr; MinAgeHours = 24 }) }
+$m = Measure-WwtCleanTarget $target
+Assert ($m.Files -eq 2) "scan counts only old files and skips the junction ($($m.Files) files)"
+$c = Clear-WwtCleanTarget $target
+Assert ($c.Files -eq 2 -and -not (Test-Path "$cr\old.tmp") -and -not (Test-Path "$cr\sub\deeper\old2.tmp")) 'clean deletes the old files'
+Assert (-not (Test-Path "$cr\sub")) 'clean removes folders it emptied'
+Assert ((Test-Path "$cr\fresh\new.tmp") -and (Test-Path $cr)) 'clean keeps recent files and the folder itself'
+Assert (Test-Path "$outside\keep.txt") 'clean never follows a junction out of the folder'
+cmd /c rmdir "$cr\link" | Out-Null
+Remove-Item $cr, $outside -Recurse -Force -ErrorAction SilentlyContinue
+$targets = @(Get-WwtCleanTargets)
+Assert ($targets.Count -ge 10 -and @($targets | Where-Object { -not $_.Id -or -not $_.Name -or -not $_.Description }).Count -eq 0) "$($targets.Count) cleaner targets, all described"
+$bad = @(foreach ($t in $targets) { foreach ($p in $t.Paths) { if (-not $p.Path -or $p.Path.Length -lt 8 -or $p.Path -match '^[A-Za-z]:\\?$') { $p.Path } } })
+Assert ($bad.Count -eq 0) "no cleaner path is empty or a drive root ($($bad -join ', '))"
+$sw = [Diagnostics.Stopwatch]::StartNew()
+foreach ($t in $targets) { [void](Measure-WwtCleanTarget $t) }
+Write-Host "  (full scan took $([int]$sw.Elapsed.TotalSeconds) s)"
+
+# -------------------------------------------------------------------- diagnostics
+Write-Host 'Diagnostics' -ForegroundColor Cyan
+$sw = [Diagnostics.Stopwatch]::StartNew()
+$checks = @(Get-WwtDiagnostics)
+Assert ($checks.Count -ge 8) "diagnostics ran $($checks.Count) checks in $([int]$sw.Elapsed.TotalSeconds) s"
+Assert (@($checks | Where-Object { @('ok', 'warn', 'bad', 'info') -notcontains $_.State -or -not $_.Detail }).Count -eq 0) 'every check has a state and a detail'
+foreach ($c in $checks) { Write-Host ("  [{0}] {1}: {2}" -f $c.State, $c.Name, $c.Detail) }
+
 # -------------------------------------------------------------------- command line
 Write-Host 'Command line' -ForegroundColor Cyan
 $listOut = & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'wwt.ps1') -List 2>&1 | Out-String
